@@ -31,7 +31,7 @@ public class AIStoreItems extends AIMyrmex<EntityMyrmexWorker> {
     public boolean shouldExecute() {
         IHive hive = this.getHive();
         if (hive == null || this.myrmex.ticksExisted < this.nextTry || !this.isIdle()) return false;
-        if (this.myrmex.getHeldItemMainhand().isEmpty() || this.myrmex.holdingBaby() || !isInHive(this.myrmex)) return false;
+        if (this.myrmex.getHeldItemMainhand().isEmpty() || this.myrmex.holdingBaby() || !isInHive(this.myrmex) || this.isInShaft(hive)) return false;
 
         List<BlockPos> foodRooms = new ArrayList<>(hive.iafmyrmexfix$getFoodRooms());
         foodRooms.removeAll(this.fullRooms);
@@ -52,7 +52,7 @@ public class AIStoreItems extends AIMyrmex<EntityMyrmexWorker> {
                 return false;
             }
         }
-        this.path = this.getPath(this.cocoonPos != null ? this.cocoonPos : getGround(this.myrmex.world, room.getRoomTowards(foodRoom).getPos()));
+        this.path = this.cocoonPos != null ? this.getPath(this.cocoonPos) : this.getPathThroughHive(foodRoom.getPos(), foodRoom);
         return this.path != null;
     }
 

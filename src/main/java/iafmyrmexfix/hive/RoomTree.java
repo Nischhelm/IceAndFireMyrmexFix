@@ -10,9 +10,13 @@ import java.util.Random;
 
 /**
  * How the rooms of a hive are connected, with the queen's room as root.
- * Hives only store room positions, so every room is connected to the nearest room that's already in the tree.
+ * Hives only store room positions. Generated tunnels are always straight along the x or z axis,
+ * so every room is connected to the nearest room it could share such a tunnel with, or any other room if there is none.
  */
 public class RoomTree {
+    private static final int MAX_TUNNEL_HEIGHT_DIFFERENCE = 5;
+    private static final int NO_STRAIGHT_TUNNEL = 1000;
+
     private final List<BlockPos> positions;
     private final Room root;
     private final List<Room> rooms = new ArrayList<>();
@@ -27,14 +31,14 @@ public class RoomTree {
         while (!missing.isEmpty()) {
             BlockPos next = null;
             Room parent = null;
-            double minDistSq = Double.MAX_VALUE;
+            double minLength = Double.MAX_VALUE;
             for (BlockPos pos : missing) {
-                Room nearest = this.getNearestRoom(pos);
-                double distSq = nearest.pos.distanceSq(pos);
-                if (distSq < minDistSq) {
+                Room connected = this.getConnectedRoom(pos);
+                double length = getTunnelLength(connected.pos, pos);
+                if (length < minLength) {
                     next = pos;
-                    parent = nearest;
-                    minDistSq = distSq;
+                    parent = connected;
+                    minLength = length;
                 }
             }
             missing.remove(next);
@@ -46,6 +50,19 @@ public class RoomTree {
 
     public boolean isBuiltFrom(List<BlockPos> positions) {
         return this.positions.equals(positions);
+    }
+
+    private static double getTunnelLength(BlockPos from, BlockPos to) {
+        boolean isStraight = (from.getX() == to.getX() || from.getZ() == to.getZ()) && Math.abs(from.getY() - to.getY()) <= MAX_TUNNEL_HEIGHT_DIFFERENCE;
+        return Math.sqrt(from.distanceSq(to)) + (isStraight ? 0 : NO_STRAIGHT_TUNNEL);
+    }
+
+    /** The room a tunnel ending at the position most likely comes from */
+    public Room getConnectedRoom(BlockPos pos) {
+        Room connected = this.root;
+        for (Room room : this.rooms)
+            if (getTunnelLength(room.pos, pos) < getTunnelLength(connected.pos, pos)) connected = room;
+        return connected;
     }
 
     public Room getNearestRoom(BlockPos pos) {

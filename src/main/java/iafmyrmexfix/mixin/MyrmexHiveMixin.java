@@ -3,6 +3,7 @@ package iafmyrmexfix.mixin;
 import iafmyrmexfix.hive.IHive;
 import iafmyrmexfix.hive.RoomTree;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,7 +13,9 @@ import org.spongepowered.asm.mixin.Unique;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 @Pseudo
 @Mixin(targets = {
@@ -25,6 +28,8 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Shadow(remap = false) @Final private List<BlockPos> foodRooms;
     @Shadow(remap = false) @Final private List<BlockPos> babyRooms;
     @Shadow(remap = false) @Final private List<BlockPos> miscRooms;
+    @Shadow(remap = false) @Final private Map<BlockPos, EnumFacing> entrances;
+    @Shadow(remap = false) @Final private Map<BlockPos, EnumFacing> entranceBottoms;
 
     @Shadow(remap = false) public abstract BlockPos getClosestEntranceToEntity(Entity entity, Random random, boolean randomize);
     @Shadow(remap = false) public abstract BlockPos getClosestEntranceBottomToEntity(Entity entity, Random random);
@@ -49,6 +54,16 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Override
     public List<BlockPos> iafmyrmexfix$getNurseries() {
         return this.babyRooms;
+    }
+
+    @Override
+    public Set<BlockPos> iafmyrmexfix$getEntrances() {
+        return this.entrances.keySet();
+    }
+
+    @Override
+    public Set<BlockPos> iafmyrmexfix$getEntranceBottoms() {
+        return this.entranceBottoms.keySet();
     }
 
     @Override

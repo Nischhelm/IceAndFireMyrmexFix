@@ -5,12 +5,21 @@ import iafmyrmexfix.hive.IHive;
 import net.minecraft.pathfinding.Path;
 import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
+/** Walks room by room to the nearest entrance, climbs up its shaft in short stretches and walks outside */
 public class AILeaveHive extends AIMyrmex<EntityMyrmexBase> {
     private static final int RETRY_DELAY = 50;
+    private static final int MAX_FAILURES = 3;
+    private static final int PATH_DELAY = 5;
+    private static final int CLIMB_HEIGHT = 8;
+    private static final int MIN_PROGRESS = 2;
 
-    private Path path;
     private int nextTry;
+    private int failures;
+    private int ticksWithoutPath;
+    private boolean isWalkingToShaft;
 
     public AILeaveHive(EntityMyrmexBase myrmex) {
         super(myrmex);
@@ -18,46 +27,84 @@ public class AILeaveHive extends AIMyrmex<EntityMyrmexBase> {
 
     @Override
     public boolean shouldExecute() {
-        IHive hive = this.getHive();
-        if (hive == null || this.myrmex.ticksExisted < this.nextTry || !this.isIdle() || this.myrmex.isEnteringHive) return false;
-        if (!this.myrmex.shouldLeaveHive() || !isInHive(this.myrmex) && !isOnHiveBlock(this.myrmex)) return false;
-
-        this.path = this.getPathCloseTo(getGround(this.myrmex.world, this.getTargetOutside(hive)));
-        if (this.path == null) this.path = this.getPathCloseTo(hive.iafmyrmexfix$getNearestEntranceBottom(this.myrmex));
-        if (this.path == null) {
-            BlockPos room = hive.iafmyrmexfix$getRoomTree().getNearestRoom(this.myrmex.getPosition()).getRoomTowardsQueen().getPos();
-            this.path = this.getPathCloseTo(getGround(this.myrmex.world, room));
-        }
-        // Gives other tasks the chance to move the myrmex somewhere it can find the way from
-        if (this.path == null) this.nextTry = this.myrmex.ticksExisted + RETRY_DELAY;
-        return this.path != null;
-    }
-
-    private BlockPos getTargetOutside(IHive hive) {
-        BlockPos center = hive.iafmyrmexfix$getCenter();
-        BlockPos entrance = hive.iafmyrmexfix$getNearestEntrance(this.myrmex, false);
-        BlockPos target = hive.iafmyrmexfix$getNearestEntrance(this.myrmex, true);
-        // The random offset can lead back into the hive
-        return center.distanceSq(target) > center.distanceSq(entrance) ? target : entrance;
-    }
-
-    /** Null if the path ends too far away from the target */
-    private Path getPathCloseTo(BlockPos target) {
-        Path path = this.getPath(target);
-        PathPoint end = path == null ? null : path.getFinalPathPoint();
-        if (end == null) return null;
-        int x = end.x - target.getX();
-        int z = end.z - target.getZ();
-        return x * x + z * z > 45 * 45 || Math.abs(end.y - target.getY()) > 15 ? null : path;
-    }
-
-    @Override
-    public void startExecuting() {
-        this.walk(this.path);
+        return this.myrmex.ticksExisted >= this.nextTry && this.isIdle() && !this.myrmex.isEnteringHive && this.shouldLeave();
     }
 
     @Override
     public boolean shouldContinueExecuting() {
-        return !this.myrmex.getNavigator().noPath() && this.myrmex.shouldLeaveHive();
+        return this.failures < MAX_FAILURES && this.shouldLeave();
+    }
+
+    private boolean shouldLeave() {
+        return this.getHive() != null && this.myrmex.canMove() && this.myrmex.shouldLeaveHive() && (isInHive(this.myrmex) || this.myrmex.isOnResin());
+    }
+
+    @Override
+    public void startExecuting() {
+        this.failures = 0;
+        this.ticksWithoutPath = PATH_DELAY;
+        this.isWalkingToShaft = false;
+    }
+
+    @Override
+    public void updateTask() {
+        BlockPos bottom = this.getHive().iafmyrmexfix$getNearestEntranceBottom(this.myrmex);
+        if (this.isWalkingToShaft && this.hasReachedShaft(bottom)) {
+            this.isWalkingToShaft = false;
+            this.myrmex.getNavigator().clearPath();
+        }
+        // The delay lets workers pick up items and babies on the way
+        if (!this.myrmex.getNavigator().noPath() || this.ticksWithoutPath++ < PATH_DELAY) return;
+        this.ticksWithoutPath = 0;
+
+        Path path = this.getNextPath(bottom);
+        if (path != null) {
+            this.failures = 0;
+            this.walk(path);
+        } else {
+            this.failures++;
+            this.isWalkingToShaft = false;
+            this.moveSomewhereElse();
+        }
+    }
+
+    @Override
+    public void resetTask() {
+        // Gives other tasks the chance to move the myrmex somewhere it can find the way from
+        if (this.failures >= MAX_FAILURES) this.nextTry = this.myrmex.ticksExisted + RETRY_DELAY;
+    }
+
+    private boolean hasReachedShaft(BlockPos bottom) {
+        return this.myrmex.getDistanceSq(bottom) < 20 || this.isInShaft(this.getHive()) || !this.getHive().iafmyrmexfix$getEntranceBottoms().contains(bottom);
+    }
+
+    private Path getNextPath(BlockPos bottom) {
+        IHive hive = this.getHive();
+        this.isWalkingToShaft = !this.hasReachedShaft(bottom);
+        if (this.isWalkingToShaft) return this.getPathThroughHive(bottom, hive.iafmyrmexfix$getRoomTree().getConnectedRoom(bottom));
+
+        BlockPos top = getShaftTop(hive, bottom);
+        if (top != null && this.myrmex.posY < top.getY() - 4) {
+            // The shaft leads straight from the bottom to the top
+            double progress = MathHelper.clamp((this.myrmex.posY + CLIMB_HEIGHT - bottom.getY()) / (top.getY() - bottom.getY()), 0, 1);
+            Path path = this.getPathCloserTo(new BlockPos(new Vec3d(bottom).add(new Vec3d(top.subtract(bottom)).scale(progress))));
+            if (path != null) return path;
+        }
+
+        BlockPos center = hive.iafmyrmexfix$getCenter();
+        BlockPos entrance = hive.iafmyrmexfix$getNearestEntrance(this.myrmex, false);
+        BlockPos outside = hive.iafmyrmexfix$getNearestEntrance(this.myrmex, true);
+        // The random offset can lead back into the hive
+        Path path = center.distanceSq(outside) > center.distanceSq(entrance) ? this.getPathCloserTo(outside) : null;
+        return path != null ? path : this.getPathCloserTo(entrance);
+    }
+
+    private Path getPathCloserTo(BlockPos target) {
+        target = getGround(this.myrmex.world, target);
+        Path path = this.getPath(target);
+        PathPoint end = path == null ? null : path.getFinalPathPoint();
+        if (end == null) return null;
+        double distance = Math.sqrt(target.distanceSq(end.x, end.y, end.z));
+        return distance <= this.myrmex.getDistance(target.getX(), target.getY(), target.getZ()) - MIN_PROGRESS ? path : null;
     }
 }

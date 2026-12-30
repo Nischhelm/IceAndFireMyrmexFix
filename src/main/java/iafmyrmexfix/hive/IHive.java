@@ -6,6 +6,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Implemented by MyrmexHive, which is in a different package depending on the Ice and Fire version.
@@ -21,6 +22,10 @@ public interface IHive {
     List<BlockPos> iafmyrmexfix$getFoodRooms();
 
     List<BlockPos> iafmyrmexfix$getNurseries();
+
+    Set<BlockPos> iafmyrmexfix$getEntrances();
+
+    Set<BlockPos> iafmyrmexfix$getEntranceBottoms();
 
     /** @param spread whether to use a random position further outside, instead of right in front of the entrance */
     BlockPos iafmyrmexfix$getNearestEntrance(Entity entity, boolean spread);

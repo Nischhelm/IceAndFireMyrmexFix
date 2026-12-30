@@ -20,7 +20,7 @@ public class AIFindHidingSpot extends AIMyrmex<EntityMyrmexSentinel> {
 
     @Override
     public boolean shouldExecute() {
-        if (!this.isIdle() || isOnHiveBlock(this.myrmex)) return false;
+        if (!this.isIdle() || this.myrmex.isOnResin()) return false;
         this.target = this.getRandomTarget();
         return true;
     }
@@ -48,7 +48,7 @@ public class AIFindHidingSpot extends AIMyrmex<EntityMyrmexSentinel> {
     @Override
     public void resetTask() {
         if (this.myrmex.getAttackTarget() != null || this.myrmex.getDistanceSqToCenter(this.target) >= 4) return;
-        if (!isOnHiveBlock(this.myrmex) && !this.isBlockingEntrance() && !this.isHiddenSentinelNear()) this.myrmex.setHiding(true);
+        if (!this.myrmex.isOnResin() && !this.isBlockingEntrance() && !this.isHiddenSentinelNear()) this.myrmex.setHiding(true);
     }
 
     private boolean isBlockingEntrance() {

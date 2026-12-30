@@ -21,7 +21,7 @@ public class AIStoreBabies extends AIMyrmex<EntityMyrmexWorker> {
     @Override
     public boolean shouldExecute() {
         IHive hive = this.getHive();
-        if (hive == null || !this.isIdle() || !this.myrmex.holdingBaby() || !isInHive(this.myrmex)) return false;
+        if (hive == null || !this.isIdle() || !this.myrmex.holdingBaby() || !isInHive(this.myrmex) || this.isInShaft(hive)) return false;
 
         RoomTree tree = hive.iafmyrmexfix$getRoomTree();
         RoomTree.Room room = tree.getNearestRoom(this.myrmex.getPosition());
@@ -29,12 +29,8 @@ public class AIStoreBabies extends AIMyrmex<EntityMyrmexWorker> {
         if (nurseryRoom == null) return false;
 
         this.nursery = nurseryRoom.getPos();
-        BlockPos target = room.getRoomTowards(nurseryRoom).getPos();
-        if (room == nurseryRoom) {
-            Random rand = this.myrmex.getRNG();
-            target = target.add(rand.nextInt(7) - 3, 0, rand.nextInt(7) - 3);
-        }
-        this.path = this.getPath(getGround(this.myrmex.world, target));
+        Random rand = this.myrmex.getRNG();
+        this.path = this.getPathThroughHive(this.nursery.add(rand.nextInt(7) - 3, 0, rand.nextInt(7) - 3), nurseryRoom);
         return this.path != null;
     }
 

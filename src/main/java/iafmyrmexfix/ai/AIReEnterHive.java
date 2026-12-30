@@ -2,6 +2,7 @@ package iafmyrmexfix.ai;
 
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
 import iafmyrmexfix.hive.IHive;
+import net.minecraft.pathfinding.Path;
 import net.minecraft.util.math.BlockPos;
 
 /** Walks to the nearest entrance and then down into the hive */
@@ -15,14 +16,16 @@ public class AIReEnterHive extends AIMyrmex<EntityMyrmexBase> {
 
     @Override
     public boolean shouldExecute() {
-        return this.getHive() != null && this.myrmex.canMove() && this.myrmex.shouldEnterHive() && !isInHive(this.myrmex);
+        IHive hive = this.getHive();
+        return hive != null && this.myrmex.canMove() && this.myrmex.shouldEnterHive() && (!isInHive(this.myrmex) || this.isInShaft(hive));
     }
 
     @Override
     public void startExecuting() {
-        this.reachedEntrance = false;
         this.myrmex.isEnteringHive = true;
-        this.walkTo(getGround(this.myrmex.world, this.getHive().iafmyrmexfix$getNearestEntrance(this.myrmex, false)));
+        this.reachedEntrance = isInHive(this.myrmex);
+        if (this.reachedEntrance) this.walkTo(this.getHive().iafmyrmexfix$getNearestEntranceBottom(this.myrmex));
+        else this.walkTo(getGround(this.myrmex.world, this.getHive().iafmyrmexfix$getNearestEntrance(this.myrmex, false)));
     }
 
     @Override
@@ -45,6 +48,8 @@ public class AIReEnterHive extends AIMyrmex<EntityMyrmexBase> {
 
     private void walkTo(BlockPos pos) {
         this.target = pos;
-        this.walk(this.getPath(pos));
+        Path path = this.getPath(pos);
+        if (path != null) this.walk(path);
+        else this.moveSomewhereElse();
     }
 }

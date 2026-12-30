@@ -1,29 +1,32 @@
 package iafmyrmexfix.ai;
 
-import com.github.alexthe666.iceandfire.block.BlockMyrmexBiolight;
-import com.github.alexthe666.iceandfire.block.BlockMyrmexCocoon;
-import com.github.alexthe666.iceandfire.block.BlockMyrmexConnectedResin;
-import com.github.alexthe666.iceandfire.block.BlockMyrmexResin;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexWorker;
 import iafmyrmexfix.hive.IHive;
 import iafmyrmexfix.hive.IHiveMember;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockLeaves;
-import net.minecraft.block.BlockMelon;
-import net.minecraft.block.BlockPumpkin;
+import iafmyrmexfix.hive.RoomTree;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.pathfinding.Path;
+import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
+import java.util.Comparator;
 
 /** Base of all tasks that move a myrmex around */
 public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase {
+    private static final int SHAFT_RADIUS = 10;
+    private static final int STUCK_TIME = 400;
+
     protected final T myrmex;
+    private Vec3d lastStart;
+    private int lastStartTick;
 
     protected AIMyrmex(T myrmex) {
         this.myrmex = myrmex;
@@ -49,7 +52,63 @@ public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase 
         return this.myrmex.getNavigator().getPathToPos(pos);
     }
 
+    /** The upper end of the shaft that starts at the given entrance bottom, null if there is none */
+    @Nullable
+    protected static BlockPos getShaftTop(IHive hive, BlockPos bottom) {
+        if (!hive.iafmyrmexfix$getEntranceBottoms().contains(bottom)) return null;
+        return hive.iafmyrmexfix$getEntrances().stream()
+                .min(Comparator.<BlockPos>comparingInt(top -> isGeneratedShaft(bottom, top) ? 0 : 1).thenComparingDouble(bottom::distanceSq)).orElse(null);
+    }
+
+    /** Generated shafts lead one block up for every block to the side */
+    private static boolean isGeneratedShaft(BlockPos bottom, BlockPos top) {
+        BlockPos shaft = top.subtract(bottom);
+        return (shaft.getX() == 0 || shaft.getZ() == 0) && Math.abs(shaft.getX() + shaft.getZ()) == shaft.getY();
+    }
+
+    /** Whether the myrmex is between the hive and the surface */
+    protected boolean isInShaft(IHive hive) {
+        BlockPos bottom = hive.iafmyrmexfix$getNearestEntranceBottom(this.myrmex);
+        BlockPos top = getShaftTop(hive, bottom);
+        if (top == null || this.myrmex.posY <= bottom.getY() + 2) return false;
+        Vec3d shaft = new Vec3d(top.subtract(bottom));
+        Vec3d pos = this.myrmex.getPositionVector().subtract(new Vec3d(bottom));
+        double progress = MathHelper.clamp(pos.dotProduct(shaft) / shaft.lengthSquared(), 0, 1);
+        return pos.squareDistanceTo(shaft.scale(progress)) < SHAFT_RADIUS * SHAFT_RADIUS;
+    }
+
+    /** The direct path if the target is near enough for the pathfinder, otherwise a path to the next room on the way */
+    @Nullable
+    protected Path getPathThroughHive(BlockPos target, RoomTree.Room targetRoom) {
+        target = getGround(this.myrmex.world, target);
+        Path path = this.getPath(target);
+        PathPoint end = path == null ? null : path.getFinalPathPoint();
+        if (end != null && target.distanceSq(end.x, end.y, end.z) < 25) return path;
+
+        RoomTree.Room room = this.getHive().iafmyrmexfix$getRoomTree().getNearestRoom(this.myrmex.getPosition());
+        return room == targetRoom ? path : this.getPath(getGround(this.myrmex.world, room.getRoomTowards(targetRoom).getPos()));
+    }
+
+    /** Moves to a random spot nearby, for when there is no path to the actual target */
+    protected void moveSomewhereElse() {
+        Vec3d pos = RandomPositionGenerator.findRandomTarget(this.myrmex, 5, 3);
+        if (pos == null) return;
+        Path path = this.getPath(new BlockPos(pos));
+        if (path != null) this.setPath(path);
+        else this.myrmex.getMoveHelper().setMoveTo(pos.x, pos.y, pos.z, 1.0D);
+    }
+
+    /** Moves somewhere else first if the last walk from here got stuck */
     protected void walk(@Nullable Path path) {
+        Vec3d pos = this.myrmex.getPositionVector();
+        boolean isStuck = this.lastStart != null && this.lastStart.squareDistanceTo(pos) < 1 && this.myrmex.ticksExisted - this.lastStartTick < STUCK_TIME;
+        this.lastStart = isStuck ? null : pos;
+        this.lastStartTick = this.myrmex.ticksExisted;
+        if (isStuck) this.moveSomewhereElse();
+        else this.setPath(path);
+    }
+
+    private void setPath(@Nullable Path path) {
         // Passengers overwrite the path of the entity they ride with their own every tick
         for (Entity passenger : this.myrmex.getPassengers())
             if (passenger instanceof EntityLiving) ((EntityLiving) passenger).getNavigator().setPath(path, 1.0D);
@@ -64,18 +123,9 @@ public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase 
 
     protected static boolean isInHive(EntityMyrmexBase myrmex) {
         if (myrmex.canSeeSky()) return false;
-        if (isOnHiveBlock(myrmex)) return true;
+        if (myrmex.isOnResin()) return true;
         IHive hive = IHiveMember.getHive(myrmex);
         BlockPos pos = new BlockPos(myrmex);
         return hive != null && hive.iafmyrmexfix$getRoomTree().getNearestRoom(pos).getPos().distanceSq(pos) < 64;
-    }
-
-    protected static boolean isOnHiveBlock(EntityMyrmexBase myrmex) {
-        BlockPos pos = new BlockPos(myrmex);
-        while (pos.getY() > 0 && !myrmex.world.getBlockState(pos).isFullBlock()) pos = pos.down();
-        Block block = myrmex.world.getBlockState(pos).getBlock();
-        return block instanceof BlockMyrmexResin || block instanceof BlockMyrmexConnectedResin
-                || block instanceof BlockMyrmexCocoon || block instanceof BlockMyrmexBiolight
-                || block instanceof BlockPumpkin || block instanceof BlockMelon || block instanceof BlockLeaves;
     }
 }
