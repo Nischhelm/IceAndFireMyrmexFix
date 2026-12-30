@@ -17,6 +17,10 @@ public class MyrmexConfig {
     @Config.Name("Player Eggs Belong To Owned Hive")
     public static boolean playerEggsBelongToHive = false;
 
+    @Config.Comment("Resin given to myrmex workers only gives XP and reputation once, instead of again after taking it back out of a cocoon")
+    @Config.Name("Fix XP Dupe")
+    public static boolean fixXPDupe = true;
+
     @Mod.EventBusSubscriber(modid = Tags.MODID)
     private static class EventHandler {
         @SubscribeEvent

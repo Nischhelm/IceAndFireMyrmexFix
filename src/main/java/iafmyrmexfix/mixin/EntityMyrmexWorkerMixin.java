@@ -2,11 +2,15 @@ package iafmyrmexfix.mixin;
 
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexEgg;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexWorker;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import iafmyrmexfix.MyrmexConfig;
+import iafmyrmexfix.SlimyResin;
 import iafmyrmexfix.hive.IHive;
 import iafmyrmexfix.hive.IHiveMember;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityItem;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,5 +26,19 @@ public abstract class   EntityMyrmexWorkerMixin {
     private void iafmyrmexfix_setHiveOfEgg(CallbackInfo ci, @Local EntityMyrmexEgg egg) {
         IHive hive = IHiveMember.getHive((Entity) (Object) this);
         if (MyrmexConfig.queenEggsBelongToHive && hive != null) egg.hiveUUID = hive.iafmyrmexfix$getUUID();
+    }
+
+    @WrapMethod(method = "onPickupItem", remap = false)
+    private void iafmyrmexfix_noRewardForSlimyItems(EntityItem item, Operation<Void> original) {
+        if (!MyrmexConfig.fixXPDupe || !SlimyResin.isSlimy(item.getItem())) original.call(item);
+    }
+
+    @Inject(
+            method = "onPickupItem",
+            at = @At(value = "INVOKE", target = "modifyPlayerReputation(Ljava/util/UUID;I)I", remap = false),
+            remap = false
+    )
+    private void iafmyrmexfix_makeItemSlimy(EntityItem item, CallbackInfo ci) {
+        if (MyrmexConfig.fixXPDupe) SlimyResin.makeSlimy(item.getItem());
     }
 }
