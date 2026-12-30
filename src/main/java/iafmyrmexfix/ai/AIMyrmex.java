@@ -12,7 +12,6 @@ import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.pathfinding.Path;
 import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -71,10 +70,7 @@ public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase 
         BlockPos bottom = hive.iafmyrmexfix$getNearestEntranceBottom(this.myrmex);
         BlockPos top = getShaftTop(hive, bottom);
         if (top == null || this.myrmex.posY <= bottom.getY() + 2) return false;
-        Vec3d shaft = new Vec3d(top.subtract(bottom));
-        Vec3d pos = this.myrmex.getPositionVector().subtract(new Vec3d(bottom));
-        double progress = MathHelper.clamp(pos.dotProduct(shaft) / shaft.lengthSquared(), 0, 1);
-        return pos.squareDistanceTo(shaft.scale(progress)) < SHAFT_RADIUS * SHAFT_RADIUS;
+        return RoomTree.isNearLine(this.myrmex.getPositionVector(), bottom, top, SHAFT_RADIUS);
     }
 
     /** The direct path if the target is near enough for the pathfinder, otherwise a path to the next room on the way */
@@ -121,11 +117,20 @@ public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase 
         return pos;
     }
 
+    /** The floor of a hive isn't always resin, so the positions of its rooms and tunnels count as well */
     protected static boolean isInHive(EntityMyrmexBase myrmex) {
         if (myrmex.canSeeSky()) return false;
         if (myrmex.isOnResin()) return true;
         IHive hive = IHiveMember.getHive(myrmex);
-        BlockPos pos = new BlockPos(myrmex);
-        return hive != null && hive.iafmyrmexfix$getRoomTree().getNearestRoom(pos).getPos().distanceSq(pos) < 64;
+        if (hive == null) return false;
+        Vec3d pos = myrmex.getPositionVector();
+        RoomTree tree = hive.iafmyrmexfix$getRoomTree();
+        if (tree.contains(pos)) return true;
+        for (BlockPos bottom : hive.iafmyrmexfix$getEntranceBottoms()) {
+            if (RoomTree.isNearLine(pos, tree.getConnectedRoom(bottom).getPos(), bottom, RoomTree.TUNNEL_RADIUS)) return true;
+            BlockPos top = getShaftTop(hive, bottom);
+            if (top != null && RoomTree.isNearLine(pos, bottom, top, RoomTree.TUNNEL_RADIUS)) return true;
+        }
+        return false;
     }
 }

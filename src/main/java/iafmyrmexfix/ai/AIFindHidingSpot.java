@@ -20,7 +20,7 @@ public class AIFindHidingSpot extends AIMyrmex<EntityMyrmexSentinel> {
 
     @Override
     public boolean shouldExecute() {
-        if (!this.isIdle() || this.myrmex.isOnResin()) return false;
+        if (!this.isIdle() || this.myrmex.isOnResin() || isInHive(this.myrmex)) return false;
         this.target = this.getRandomTarget();
         return true;
     }

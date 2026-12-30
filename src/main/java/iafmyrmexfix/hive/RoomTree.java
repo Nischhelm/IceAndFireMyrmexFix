@@ -1,6 +1,8 @@
 package iafmyrmexfix.hive;
 
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -16,6 +18,9 @@ import java.util.Random;
 public class RoomTree {
     private static final int MAX_TUNNEL_HEIGHT_DIFFERENCE = 5;
     private static final int NO_STRAIGHT_TUNNEL = 1000;
+    private static final int QUEEN_ROOM_RADIUS = 12;
+    private static final int ROOM_RADIUS = 8;
+    public static final int TUNNEL_RADIUS = 5;
 
     private final List<BlockPos> positions;
     private final Room root;
@@ -55,6 +60,23 @@ public class RoomTree {
     private static double getTunnelLength(BlockPos from, BlockPos to) {
         boolean isStraight = (from.getX() == to.getX() || from.getZ() == to.getZ()) && Math.abs(from.getY() - to.getY()) <= MAX_TUNNEL_HEIGHT_DIFFERENCE;
         return Math.sqrt(from.distanceSq(to)) + (isStraight ? 0 : NO_STRAIGHT_TUNNEL);
+    }
+
+    /** Whether the position is in a room or in one of the straight tunnels between them */
+    public boolean contains(Vec3d pos) {
+        for (Room room : this.rooms) {
+            int radius = room == this.root ? QUEEN_ROOM_RADIUS : ROOM_RADIUS;
+            if (isNearLine(pos, room.pos, room.pos, radius)) return true;
+            if (room.parent != null && getTunnelLength(room.parent.pos, room.pos) < NO_STRAIGHT_TUNNEL && isNearLine(pos, room.parent.pos, room.pos, TUNNEL_RADIUS)) return true;
+        }
+        return false;
+    }
+
+    public static boolean isNearLine(Vec3d pos, BlockPos from, BlockPos to, double distance) {
+        Vec3d line = new Vec3d(to.subtract(from));
+        Vec3d offset = pos.subtract(new Vec3d(from));
+        double progress = from.equals(to) ? 0 : MathHelper.clamp(offset.dotProduct(line) / line.lengthSquared(), 0, 1);
+        return offset.squareDistanceTo(line.scale(progress)) < distance * distance;
     }
 
     /** The room a tunnel ending at the position most likely comes from */
