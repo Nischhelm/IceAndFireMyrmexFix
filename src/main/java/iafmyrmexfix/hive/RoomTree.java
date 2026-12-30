@@ -62,14 +62,17 @@ public class RoomTree {
         return Math.sqrt(from.distanceSq(to)) + (isStraight ? 0 : NO_STRAIGHT_TUNNEL);
     }
 
-    /** Whether the position is in a room or in one of the straight tunnels between them */
-    public boolean contains(Vec3d pos) {
+    /** The room the position is in or, inside of a tunnel, the nearer one of the two rooms it connects. Null if it's in neither. */
+    @Nullable
+    public Room getRoomAt(Vec3d pos) {
+        for (Room room : this.rooms)
+            if (isNearLine(pos, room.pos, room.pos, room == this.root ? QUEEN_ROOM_RADIUS : ROOM_RADIUS)) return room;
         for (Room room : this.rooms) {
-            int radius = room == this.root ? QUEEN_ROOM_RADIUS : ROOM_RADIUS;
-            if (isNearLine(pos, room.pos, room.pos, radius)) return true;
-            if (room.parent != null && getTunnelLength(room.parent.pos, room.pos) < NO_STRAIGHT_TUNNEL && isNearLine(pos, room.parent.pos, room.pos, TUNNEL_RADIUS)) return true;
+            Room parent = room.parent;
+            if (parent != null && getTunnelLength(parent.pos, room.pos) < NO_STRAIGHT_TUNNEL && isNearLine(pos, parent.pos, room.pos, TUNNEL_RADIUS))
+                return pos.squareDistanceTo(new Vec3d(room.pos)) < pos.squareDistanceTo(new Vec3d(parent.pos)) ? room : parent;
         }
-        return false;
+        return null;
     }
 
     public static boolean isNearLine(Vec3d pos, BlockPos from, BlockPos to, double distance) {

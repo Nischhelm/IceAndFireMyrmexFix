@@ -20,7 +20,7 @@ public class AIWanderHiveCenter extends AIMyrmex<EntityMyrmexBase> {
         IHive hive = this.getHive();
         if (hive == null || !this.isIdle() || !this.myrmex.shouldEnterHive() || !isInHive(this.myrmex)) return false;
 
-        BlockPos pos = hive.iafmyrmexfix$getRoomTree().getNearestRoom(this.myrmex.getPosition()).getRoomTowardsQueen().getPos();
+        BlockPos pos = this.getCurrentRoom(hive).getRoomTowardsQueen().getPos();
         Random rand = this.myrmex.getRNG();
         this.path = this.getPath(getGround(this.myrmex.world, pos.add(rand.nextInt(9) - 4, 0, rand.nextInt(9) - 4)));
         return this.path != null;

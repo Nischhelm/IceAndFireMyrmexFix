@@ -23,7 +23,7 @@ public class AIMoveThroughHive extends AIMyrmex<EntityMyrmexBase> {
         BlockPos pos = this.myrmex.getPosition();
         if (hive == null || hive.iafmyrmexfix$getCenter().distanceSq(pos) > MAX_HIVE_DISTANCE * MAX_HIVE_DISTANCE) return false;
 
-        RoomTree.Room room = hive.iafmyrmexfix$getRoomTree().getNearestRoom(pos);
+        RoomTree.Room room = this.getCurrentRoom(hive);
         RoomTree.Room nextRoom = this.myrmex.getRNG().nextInt(4) == 0 ? room.getRoomTowardsQueen() : room.getRandomRoomBehind(this.myrmex.getRNG());
         this.path = this.getPath(getGround(this.myrmex.world, nextRoom.getPos()));
         return this.path != null;

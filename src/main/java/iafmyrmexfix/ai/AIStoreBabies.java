@@ -24,7 +24,7 @@ public class AIStoreBabies extends AIMyrmex<EntityMyrmexWorker> {
         if (hive == null || !this.isIdle() || !this.myrmex.holdingBaby() || !isInHive(this.myrmex) || this.isInShaft(hive)) return false;
 
         RoomTree tree = hive.iafmyrmexfix$getRoomTree();
-        RoomTree.Room room = tree.getNearestRoom(this.myrmex.getPosition());
+        RoomTree.Room room = this.getCurrentRoom(hive);
         RoomTree.Room nurseryRoom = tree.getNearestRoom(room, hive.iafmyrmexfix$getNurseries());
         if (nurseryRoom == null) return false;
 

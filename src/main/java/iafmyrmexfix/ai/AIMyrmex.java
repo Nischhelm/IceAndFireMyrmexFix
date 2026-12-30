@@ -73,6 +73,19 @@ public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase 
         return RoomTree.isNearLine(this.myrmex.getPositionVector(), bottom, top, SHAFT_RADIUS);
     }
 
+    /** The nearest room can be behind a wall, so rooms connected to the tunnel the myrmex is in are preferred */
+    protected RoomTree.Room getCurrentRoom(IHive hive) {
+        RoomTree tree = hive.iafmyrmexfix$getRoomTree();
+        Vec3d pos = this.myrmex.getPositionVector();
+        RoomTree.Room room = tree.getRoomAt(pos);
+        if (room != null) return room;
+        for (BlockPos bottom : hive.iafmyrmexfix$getEntranceBottoms()) {
+            RoomTree.Room connected = tree.getConnectedRoom(bottom);
+            if (RoomTree.isNearLine(pos, connected.getPos(), bottom, RoomTree.TUNNEL_RADIUS)) return connected;
+        }
+        return tree.getNearestRoom(this.myrmex.getPosition());
+    }
+
     /** The direct path if the target is near enough for the pathfinder, otherwise a path to the next room on the way */
     @Nullable
     protected Path getPathThroughHive(BlockPos target, RoomTree.Room targetRoom) {
@@ -81,8 +94,9 @@ public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase 
         PathPoint end = path == null ? null : path.getFinalPathPoint();
         if (end != null && target.distanceSq(end.x, end.y, end.z) < 25) return path;
 
-        RoomTree.Room room = this.getHive().iafmyrmexfix$getRoomTree().getNearestRoom(this.myrmex.getPosition());
-        return room == targetRoom ? path : this.getPath(getGround(this.myrmex.world, room.getRoomTowards(targetRoom).getPos()));
+        RoomTree.Room room = this.getCurrentRoom(this.getHive());
+        Path nextPath = room == targetRoom ? null : this.getPath(getGround(this.myrmex.world, room.getRoomTowards(targetRoom).getPos()));
+        return nextPath != null ? nextPath : path;
     }
 
     /** Moves to a random spot nearby, for when there is no path to the actual target */
@@ -125,7 +139,7 @@ public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase 
         if (hive == null) return false;
         Vec3d pos = myrmex.getPositionVector();
         RoomTree tree = hive.iafmyrmexfix$getRoomTree();
-        if (tree.contains(pos)) return true;
+        if (tree.getRoomAt(pos) != null) return true;
         for (BlockPos bottom : hive.iafmyrmexfix$getEntranceBottoms()) {
             if (RoomTree.isNearLine(pos, tree.getConnectedRoom(bottom).getPos(), bottom, RoomTree.TUNNEL_RADIUS)) return true;
             BlockPos top = getShaftTop(hive, bottom);
