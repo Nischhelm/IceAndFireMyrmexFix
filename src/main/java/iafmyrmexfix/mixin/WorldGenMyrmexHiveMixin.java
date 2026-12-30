@@ -1,0 +1,152 @@
+package iafmyrmexfix.mixin;
+
+import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import org.objectweb.asm.Opcodes;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Slice;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.Random;
+
+/** Some methods have an additional MyrmexHive parameter in RLCraft Edition, so their descriptors are left out */
+@Pseudo
+@Mixin(targets = {
+        "com.github.alexthe666.iceandfire.world.gen.WorldGenMyrmexHive", // 1.9.1, RotN
+        "com.github.alexthe666.iceandfire.structures.WorldGenMyrmexHive" // 1.7.1, RLCraft
+})
+public abstract class WorldGenMyrmexHiveMixin {
+    @Shadow(remap = false) private int entrances;
+    @Shadow(remap = false) private boolean small;
+    @Shadow(remap = false) @Final private boolean jungle;
+    @Shadow(remap = false) @Final private static IBlockState DESERT_RESIN;
+    @Shadow(remap = false) @Final private static IBlockState JUNGLE_RESIN;
+
+    @Shadow(remap = false) public abstract void generateSphere(World world, Random rand, BlockPos position, int size, int height, IBlockState fill);
+
+    @Unique private static final int iafmyrmexfix$MAX_RAMP_EXTENSION = 8;
+
+    // The lowest height of a chunk is Integer.MAX_VALUE if it isn't calculated yet
+    @ModifyVariable(method = {"generate", "func_180709_b"}, at = @At("HEAD"), argsOnly = true, remap = false)
+    private BlockPos iafmyrmexfix_limitHeight(BlockPos pos) {
+        return pos.getY() < 256 ? pos : new BlockPos(pos.getX(), 15, pos.getZ());
+    }
+
+    // ---- Tunnels start further inside of the queen's room and one block lower, so there is no step myrmex get stuck on
+
+    @ModifyExpressionValue(method = {"generateHive", "generateMainRoom"}, at = @At(value = "CONSTANT", args = "intValue=9"), remap = false)
+    private int iafmyrmexfix_startTunnelsFurtherInside(int distance) {
+        return distance - 1;
+    }
+
+    @ModifyExpressionValue(method = {"generateHive", "generateMainRoom"}, at = @At(value = "CONSTANT", args = "intValue=15"), remap = false)
+    private int iafmyrmexfix_keepEndOfTunnels(int length) {
+        return length + 1;
+    }
+
+    @ModifyArg(method = {"generateHive", "generateMainRoom"}, at = @At(value = "INVOKE", target = "generatePath", remap = false), remap = false)
+    private BlockPos iafmyrmexfix_lowerTunnels(BlockPos pos) {
+        return pos.down();
+    }
+
+    // ---- At least one of the four tunnels of the queen's room leads to an entrance
+
+    @Inject(method = "generatePath", at = @At("HEAD"), remap = false)
+    private void iafmyrmexfix_chooseEntranceTunnel(CallbackInfo ci, @Local(argsOnly = true) Random rand, @Local(argsOnly = true) EnumFacing direction, @Local(argsOnly = true, ordinal = 1) int roomChance, @Share("isEntrance") LocalBooleanRef isEntrance) {
+        // Tunnels are generated in the order north, south, west, east, which have the indices 2 to 5
+        isEntrance.set(!this.small && roomChance == 100 && this.entrances == 0 && rand.nextInt(6 - direction.getIndex()) == 0);
+    }
+
+    @ModifyExpressionValue(
+            method = "generatePath",
+            at = {
+                    @At(value = "FIELD", target = "hasFoodRoom:Z", opcode = Opcodes.GETFIELD, remap = false),
+                    @At(value = "FIELD", target = "hasNursery:Z", opcode = Opcodes.GETFIELD, remap = false)
+            },
+            remap = false
+    )
+    private boolean iafmyrmexfix_ignoreMissingRooms(boolean original, @Share("isEntrance") LocalBooleanRef isEntrance) {
+        return original || isEntrance.get();
+    }
+
+    @ModifyExpressionValue(
+            method = "generatePath",
+            slice = @Slice(from = @At(value = "FIELD", target = "hasNursery:Z", opcode = Opcodes.GETFIELD, remap = false)),
+            at = @At(value = "FIELD", target = "totalRooms:I", opcode = Opcodes.GETFIELD, ordinal = 0, remap = false),
+            remap = false
+    )
+    private int iafmyrmexfix_ignoreRoomCount(int original, @Share("isEntrance") LocalBooleanRef isEntrance) {
+        return isEntrance.get() ? Integer.MAX_VALUE : original;
+    }
+
+    // ---- Larger opening at the surface, so entrances don't end up blocked
+
+    @ModifyArg(
+            method = "generateEntrance",
+            at = @At(value = "INVOKE", target = "generateSphereRespectAir(Lnet/minecraft/world/World;Ljava/util/Random;Lnet/minecraft/util/math/BlockPos;IILnet/minecraft/block/state/IBlockState;Lnet/minecraft/block/state/IBlockState;)V", remap = false),
+            remap = false
+    )
+    private BlockPos iafmyrmexfix_lowerEntranceWalls(BlockPos pos, @Share("top") LocalRef<BlockPos> top) {
+        top.set(pos);
+        return pos.down();
+    }
+
+    @Inject(
+            method = "generateEntrance",
+            at = @At(value = "INVOKE", target = "generateSphere(Lnet/minecraft/world/World;Ljava/util/Random;Lnet/minecraft/util/math/BlockPos;IILnet/minecraft/block/state/IBlockState;)V", remap = false),
+            remap = false
+    )
+    private void iafmyrmexfix_widenEntrance(CallbackInfo ci, @Local(argsOnly = true) World world, @Local(argsOnly = true) Random rand, @Local(argsOnly = true, ordinal = 0) int size, @Local(argsOnly = true, ordinal = 1) int height, @Share("top") LocalRef<BlockPos> top) {
+        this.generateSphere(world, rand, top.get(), size + 1, height - 1, Blocks.AIR.getDefaultState());
+        this.generateSphere(world, rand, top.get().up(), size + 4, height - 2, Blocks.AIR.getDefaultState());
+    }
+
+    /** The carved floor of the shaft can have steps that are too high for myrmex, so a ramp is added from the bottom up to the surface */
+    @Inject(method = "generateEntrance", at = @At("RETURN"), remap = false)
+    private void iafmyrmexfix_addRamp(CallbackInfo ci, @Local(argsOnly = true) World world, @Local(argsOnly = true) BlockPos position, @Local(argsOnly = true) EnumFacing direction, @Share("top") LocalRef<BlockPos> top) {
+        BlockPos pos = position.down(2);
+        int length = top.get().getY() - position.up().getY();
+        for (int i = 0; i <= length + iafmyrmexfix$MAX_RAMP_EXTENSION; i++) {
+            if (i > length && pos.getY() >= world.getHeight(pos).getY()) return;
+            for (int side = -1; side <= 1; side++) {
+                BlockPos floor = pos.offset(direction.rotateY(), side).down();
+                world.setBlockState(floor, this.jungle ? JUNGLE_RESIN : DESERT_RESIN, 2);
+                for (int height = 1; height <= 3; height++) world.setBlockState(floor.up(height), Blocks.AIR.getDefaultState(), 2);
+            }
+            pos = pos.up().offset(direction);
+        }
+    }
+
+    // ----
+
+    /** Babies inside of walls don't get spawned, but were already added to the hive */
+    @WrapOperation(
+            method = "decorate",
+            at = @At(value = "INVOKE", target = "Lcom/github/alexthe666/iceandfire/entity/EntityMyrmexBase;isEntityInsideOpaqueBlock()Z", remap = true),
+            remap = false
+    )
+    private boolean iafmyrmexfix_removeUnspawnedBabies(EntityMyrmexBase baby, Operation<Boolean> original) {
+        boolean isInWall = original.call(baby);
+        if (isInWall) baby.setDead();
+        return isInWall;
+    }
+}

@@ -13,7 +13,8 @@
     "EntityMyrmexWorkerMixin",
     "MyrmexHiveMixin",
     "MyrmexWorldDataMixin",
-    "RoyalAIFlyRandomMixin"
+    "RoyalAIFlyRandomMixin",
+    "WorldGenMyrmexHiveMixin"
   ],
   "injectors": {
     "maxShiftBy": 10
