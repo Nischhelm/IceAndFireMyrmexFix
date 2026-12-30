@@ -1,8 +1,11 @@
 package iafmyrmexfix.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import iafmyrmexfix.hive.IHive;
 import iafmyrmexfix.hive.RoomTree;
 import net.minecraft.entity.Entity;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Final;
@@ -10,12 +13,16 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 
 @Pseudo
 @Mixin(targets = {
@@ -28,11 +35,14 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Shadow(remap = false) @Final private List<BlockPos> foodRooms;
     @Shadow(remap = false) @Final private List<BlockPos> babyRooms;
     @Shadow(remap = false) @Final private List<BlockPos> miscRooms;
+    @Shadow(remap = false) @Final private List<UUID> myrmexList;
     @Shadow(remap = false) @Final private Map<BlockPos, EnumFacing> entrances;
     @Shadow(remap = false) @Final private Map<BlockPos, EnumFacing> entranceBottoms;
 
     @Shadow(remap = false) public abstract BlockPos getClosestEntranceToEntity(Entity entity, Random random, boolean randomize);
     @Shadow(remap = false) public abstract BlockPos getClosestEntranceBottomToEntity(Entity entity, Random random);
+
+    @Unique private static final String iafmyrmexfix$ONLY_LIVING_MEMBERS = "iafmyrmexfix:OnlyLivingMembers";
 
     @Unique private RoomTree iafmyrmexfix$roomTree;
 
@@ -44,6 +54,29 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Override
     public int iafmyrmexfix$getRadius() {
         return this.villageRadius;
+    }
+
+    @Override
+    public void iafmyrmexfix$removeMember(Entity myrmex) {
+        this.myrmexList.remove(myrmex.getUniqueID());
+    }
+
+    /**
+     * Without this mod the saved members also contain dead myrmex, so they are ignored. Living ones add themselves when they get loaded.
+     * Hives that already have members get read again when a player changes them, the player's member list can be outdated.
+     */
+    @WrapMethod(method = "readVillageDataFromNBT", remap = false)
+    private void iafmyrmexfix_keepLivingMembers(NBTTagCompound compound, Operation<Void> original) {
+        List<UUID> members = new ArrayList<>(this.myrmexList);
+        original.call(compound);
+        if (members.isEmpty() && compound.getBoolean(iafmyrmexfix$ONLY_LIVING_MEMBERS)) return;
+        this.myrmexList.clear();
+        this.myrmexList.addAll(members);
+    }
+
+    @Inject(method = "writeVillageDataToNBT", at = @At("RETURN"), remap = false)
+    private void iafmyrmexfix_markLivingMembers(NBTTagCompound compound, CallbackInfo ci) {
+        compound.setBoolean(iafmyrmexfix$ONLY_LIVING_MEMBERS, true);
     }
 
     @Override

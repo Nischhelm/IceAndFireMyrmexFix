@@ -19,6 +19,8 @@ public interface IHive {
 
     RoomTree iafmyrmexfix$getRoomTree();
 
+    void iafmyrmexfix$removeMember(Entity myrmex);
+
     List<BlockPos> iafmyrmexfix$getFoodRooms();
 
     List<BlockPos> iafmyrmexfix$getNurseries();
