@@ -2,11 +2,13 @@ package iafmyrmexfix.hive;
 
 import com.github.alexthe666.iceandfire.world.MyrmexWorldData;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Implemented by MyrmexHive, which is in a different package depending on the Ice and Fire version.
@@ -18,6 +20,10 @@ public interface IHive {
     int iafmyrmexfix$getRadius();
 
     RoomTree iafmyrmexfix$getRoomTree();
+
+    UUID iafmyrmexfix$getUUID();
+
+    boolean iafmyrmexfix$isOwnedBy(EntityPlayer player);
 
     void iafmyrmexfix$removeMember(Entity myrmex);
 

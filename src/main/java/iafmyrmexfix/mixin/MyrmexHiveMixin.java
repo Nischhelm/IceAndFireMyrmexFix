@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import iafmyrmexfix.hive.IHive;
 import iafmyrmexfix.hive.RoomTree;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -38,6 +39,9 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Shadow(remap = false) @Final private List<UUID> myrmexList;
     @Shadow(remap = false) @Final private Map<BlockPos, EnumFacing> entrances;
     @Shadow(remap = false) @Final private Map<BlockPos, EnumFacing> entranceBottoms;
+    @Shadow(remap = false) public UUID hiveUUID;
+    @Shadow(remap = false) public boolean hasOwner;
+    @Shadow(remap = false) public UUID ownerUUID;
 
     @Shadow(remap = false) public abstract BlockPos getClosestEntranceToEntity(Entity entity, Random random, boolean randomize);
     @Shadow(remap = false) public abstract BlockPos getClosestEntranceBottomToEntity(Entity entity, Random random);
@@ -54,6 +58,16 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Override
     public int iafmyrmexfix$getRadius() {
         return this.villageRadius;
+    }
+
+    @Override
+    public UUID iafmyrmexfix$getUUID() {
+        return this.hiveUUID;
+    }
+
+    @Override
+    public boolean iafmyrmexfix$isOwnedBy(EntityPlayer player) {
+        return this.hasOwner && player.getUniqueID().equals(this.ownerUUID);
     }
 
     @Override

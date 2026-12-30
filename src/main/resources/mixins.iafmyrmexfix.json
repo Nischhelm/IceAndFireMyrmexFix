@@ -8,7 +8,9 @@
   "minVersion": "0.8",
   "mixins": [
     "EntityMyrmexBaseMixin",
+    "EntityMyrmexEggMixin",
     "EntityMyrmexSentinelMixin",
+    "EntityMyrmexWorkerMixin",
     "MyrmexHiveMixin",
     "MyrmexWorldDataMixin",
     "RoyalAIFlyRandomMixin"
