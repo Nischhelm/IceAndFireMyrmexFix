@@ -1,5 +1,7 @@
 package iafmyrmexfix;
 
+import fermiumbooter.FermiumRegistryAPI;
+import fermiumbooter.annotations.MixinConfig;
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
@@ -7,7 +9,11 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 @Config(modid = Tags.MODID)
+@MixinConfig(name = Tags.MODID, classloadEarly = true)
 public class MyrmexConfig {
+    static {
+        FermiumRegistryAPI.enqueueMixin("mixins.iafmyrmexfix.json");
+    }
 
     @Config.Comment("Eggs dropped as items and picked up by a myrmex worker belong to the hive of the worker")
     @Config.Name("Queen Eggs Belong To Hive")
