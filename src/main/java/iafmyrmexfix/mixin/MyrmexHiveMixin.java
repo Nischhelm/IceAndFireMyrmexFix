@@ -9,6 +9,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -31,6 +32,7 @@ import java.util.UUID;
         "com.github.alexthe666.iceandfire.entity.util.MyrmexHive" // RLCraft
 })
 public abstract class MyrmexHiveMixin implements IHive {
+    @Shadow(remap = false) private World world;
     @Shadow(remap = false) private BlockPos center;
     @Shadow(remap = false) private int villageRadius;
     @Shadow(remap = false) @Final private List<BlockPos> foodRooms;
@@ -73,6 +75,12 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Override
     public void iafmyrmexfix$removeMember(Entity myrmex) {
         this.myrmexList.remove(myrmex.getUniqueID());
+    }
+
+    /** Myrmex set the world of their hive to the one they are in, which can be a different dimension */
+    @WrapMethod(method = "setWorld", remap = false)
+    private void iafmyrmexfix_stayInWorld(World world, Operation<Void> original) {
+        if (this.world == null) original.call(world);
     }
 
     /**
