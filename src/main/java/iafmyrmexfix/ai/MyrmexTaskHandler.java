@@ -1,7 +1,7 @@
 package iafmyrmexfix.ai;
 
-import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
-import com.github.alexthe666.iceandfire.entity.ai.MyrmexAIMoveThroughHive;
+import com.github.alexthe666.iceandfire.entity.*;
+import com.github.alexthe666.iceandfire.entity.ai.*;
 import iafmyrmexfix.Tags;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAITasks;
@@ -12,6 +12,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import java.util.ArrayList;
 import java.util.function.Function;
 
+/** Replaces the tasks of myrmex when they join the world */
 @Mod.EventBusSubscriber(modid = Tags.MODID)
 public class MyrmexTaskHandler {
 
@@ -19,14 +20,21 @@ public class MyrmexTaskHandler {
     public static void onEntityJoinWorld(EntityJoinWorldEvent event) {
         if (event.getWorld().isRemote || !(event.getEntity() instanceof EntityMyrmexBase)) return;
         EntityMyrmexBase myrmex = (EntityMyrmexBase) event.getEntity();
-        replace(myrmex, MyrmexAIMoveThroughHive.class, AIMoveThroughHive::new);
+        // Swarmers are royals too, but follow their summoner
+        if (myrmex instanceof EntityMyrmexRoyal && myrmex.getClass() != EntityMyrmexRoyal.class) return;
+
+        replace(myrmex, myrmex.tasks, MyrmexAIMoveThroughHive.class, AIMoveThroughHive::new);
+        replace(myrmex, myrmex.tasks, MyrmexAIWanderHiveCenter.class, AISitIdle::new, AIWanderHiveCenter::new);
+        replace(myrmex, myrmex.tasks, MyrmexAILeaveHive.class, AILeaveHive::new);
+        replace(myrmex, myrmex.tasks, MyrmexAIReEnterHive.class, AIReEnterHive::new);
     }
 
-    private static void replace(EntityMyrmexBase myrmex, Class<? extends EntityAIBase> original, Function<EntityMyrmexBase, EntityAIBase> replacement) {
-        for (EntityAITasks.EntityAITaskEntry entry : new ArrayList<>(myrmex.tasks.taskEntries)) {
+    @SafeVarargs
+    private static <T extends EntityMyrmexBase> void replace(T myrmex, EntityAITasks tasks, Class<? extends EntityAIBase> original, Function<T, EntityAIBase>... replacements) {
+        for (EntityAITasks.EntityAITaskEntry entry : new ArrayList<>(tasks.taskEntries)) {
             if (entry.action.getClass() != original) continue;
-            myrmex.tasks.removeTask(entry.action);
-            myrmex.tasks.addTask(entry.priority, replacement.apply(myrmex));
+            tasks.removeTask(entry.action);
+            for (Function<T, EntityAIBase> replacement : replacements) tasks.addTask(entry.priority, replacement.apply(myrmex));
         }
     }
 }

@@ -1,6 +1,11 @@
 package iafmyrmexfix.hive;
 
+import com.github.alexthe666.iceandfire.world.MyrmexWorldData;
+import net.minecraft.entity.Entity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+import java.util.List;
 
 /**
  * Implemented by MyrmexHive, which is in a different package depending on the Ice and Fire version.
@@ -9,5 +14,28 @@ import net.minecraft.util.math.BlockPos;
 public interface IHive {
     BlockPos iafmyrmexfix$getCenter();
 
+    int iafmyrmexfix$getRadius();
+
     RoomTree iafmyrmexfix$getRoomTree();
+
+    List<BlockPos> iafmyrmexfix$getFoodRooms();
+
+    List<BlockPos> iafmyrmexfix$getNurseries();
+
+    /** @param spread whether to use a random position further outside, instead of right in front of the entrance */
+    BlockPos iafmyrmexfix$getNearestEntrance(Entity entity, boolean spread);
+
+    BlockPos iafmyrmexfix$getNearestEntranceBottom(Entity entity);
+
+    /** Whether the position is closer to the edge of any hive than the given distance */
+    static boolean isAnyNear(World world, BlockPos pos, int distance) {
+        for (Object hive : MyrmexWorldData.get(world).getHivelist())
+            if (((IHive) hive).iafmyrmexfix$isNear(pos, distance)) return true;
+        return false;
+    }
+
+    default boolean iafmyrmexfix$isNear(BlockPos pos, int distance) {
+        double maxDistance = distance + this.iafmyrmexfix$getRadius();
+        return this.iafmyrmexfix$getCenter().distanceSq(pos) <= maxDistance * maxDistance;
+    }
 }
