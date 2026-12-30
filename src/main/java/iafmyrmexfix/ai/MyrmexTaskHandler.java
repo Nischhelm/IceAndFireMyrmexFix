@@ -27,6 +27,15 @@ public class MyrmexTaskHandler {
         replace(myrmex, myrmex.tasks, MyrmexAIWanderHiveCenter.class, AISitIdle::new, AIWanderHiveCenter::new);
         replace(myrmex, myrmex.tasks, MyrmexAILeaveHive.class, AILeaveHive::new);
         replace(myrmex, myrmex.tasks, MyrmexAIReEnterHive.class, AIReEnterHive::new);
+
+        if (myrmex instanceof EntityMyrmexWorker) {
+            EntityMyrmexWorker worker = (EntityMyrmexWorker) myrmex;
+            replace(worker, worker.tasks, MyrmexAIStoreBabies.class, AIStoreBabies::new);
+            replace(worker, worker.tasks, MyrmexAIStoreItems.class, AIStoreItems::new);
+            replace(worker, worker.tasks, MyrmexAIForage.class, AIForage::new);
+            replace(worker, worker.targetTasks, MyrmexAIForageForItems.class, AIForageForItems::new);
+            replace(worker, worker.targetTasks, MyrmexAIPickupBabies.class, AIPickupBabies::new);
+        }
     }
 
     @SafeVarargs
