@@ -43,6 +43,12 @@ public class PathNavigateHive extends PathNavigateGround {
         return true;
     }
 
+    /** Random positions are checked with this, which would load the chunks of far away ones */
+    @Override
+    public boolean canEntityStandOnPos(BlockPos pos) {
+        return this.world.isBlockLoaded(pos) && super.canEntityStandOnPos(pos);
+    }
+
     @Override
     protected void pathFollow() {
         if (!this.currentPath.isFinished() && this.entity.onGround) this.handleGap();
