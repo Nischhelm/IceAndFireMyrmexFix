@@ -35,6 +35,13 @@ public class MyrmexTaskHandler {
             replace(worker, worker.tasks, MyrmexAIForage.class, AIForage::new);
             replace(worker, worker.targetTasks, MyrmexAIForageForItems.class, AIForageForItems::new);
             replace(worker, worker.targetTasks, MyrmexAIPickupBabies.class, AIPickupBabies::new);
+        } else if (myrmex instanceof EntityMyrmexSoldier) {
+            EntityMyrmexSoldier soldier = (EntityMyrmexSoldier) myrmex;
+            replace(soldier, soldier.tasks, MyrmexAIEscortEntity.class, AIEscortEntity::new);
+            replace(soldier, soldier.targetTasks, MyrmexAIFindGaurdingEntity.class, AIFindGuardingEntity::new);
+        } else if (myrmex instanceof EntityMyrmexSentinel) {
+            EntityMyrmexSentinel sentinel = (EntityMyrmexSentinel) myrmex;
+            replace(sentinel, sentinel.tasks, MyrmexAIFindHidingSpot.class, AIFindHidingSpot::new);
         }
     }
 
