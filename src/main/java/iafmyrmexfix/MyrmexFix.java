@@ -1,0 +1,7 @@
+package iafmyrmexfix;
+
+import net.minecraftforge.fml.common.Mod;
+
+@Mod(modid = Tags.MODID, version = Tags.VERSION, name = Tags.NAME, dependencies = "required-after:fermiumbooter@[1.7.0,);required-after:iceandfire@[1.7.1,)")
+public class MyrmexFix {
+}
