@@ -2,6 +2,7 @@ package iafmyrmexfix.mixin;
 
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexEgg;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexWorker;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -40,5 +41,11 @@ public abstract class   EntityMyrmexWorkerMixin {
     )
     private void iafmyrmexfix_makeItemSlimy(EntityItem item, CallbackInfo ci) {
         if (MyrmexConfig.fixXPDupe) SlimyResin.makeSlimy(item.getItem());
+    }
+
+    /** The RotN edition reads it from the config of Ice and Fire instead */
+    @ModifyExpressionValue(method = "onPickupItem", at = @At(value = "CONSTANT", args = "intValue=5"), remap = false, require = 0)
+    private int iafmyrmexfix_setResinGain(int original) {
+        return MyrmexConfig.reputation.resin;
     }
 }

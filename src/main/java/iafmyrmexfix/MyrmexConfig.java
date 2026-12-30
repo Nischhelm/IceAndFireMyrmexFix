@@ -40,6 +40,10 @@ public class MyrmexConfig {
     @Config.Name("Hive Growth")
     public static HiveGrowth hiveGrowth = new HiveGrowth();
 
+    @Config.Comment("Reputation of players at a hive. It starts at 0 and goes up to 100")
+    @Config.Name("Reputation")
+    public static Reputation reputation = new Reputation();
+
     @Config.Comment("Stats and attacks of each myrmex type. Stats only change for newly spawned myrmex")
     @Config.Name("Fighting")
     public static Fighting fighting = new Fighting();
@@ -242,6 +246,46 @@ public class MyrmexConfig {
         @Config.Name("Royal")
         @Config.RangeInt(min = 0, max = 1000)
         public int royal = 10;
+    }
+
+    public static class Reputation {
+        @Config.Comment("Myrmex attack players with less reputation, 0 to never attack because of reputation")
+        @Config.Name("Needed For Peace")
+        @Config.RangeInt(min = 0, max = 101)
+        public int peace = 25;
+
+        @Config.Comment("0 to always allow trading, 101 to never allow it")
+        @Config.Name("Needed For Trading")
+        @Config.RangeInt(min = 0, max = 101)
+        public int trading = 50;
+
+        @Config.Comment("Needed to use a myrmex staff on the hive. 0 to always allow it, 101 to never allow it")
+        @Config.Name("Needed For Commanding")
+        @Config.RangeInt(min = 0, max = 101)
+        public int commanding = 75;
+
+        @Config.Name("Gain Per Trade")
+        @Config.RangeInt(min = 0, max = 100)
+        public int trade = 2;
+
+        @Config.Comment("Additional gain when a trade unlocks new ones")
+        @Config.Name("Gain Per Unlocked Trades")
+        @Config.RangeInt(min = 0, max = 100)
+        public int unlockedTrades = 1;
+
+        @Config.Comment("For throwing resin to a worker. Does nothing in the RotN edition, which has its own config for it")
+        @Config.Name("Gain Per Resin")
+        @Config.RangeInt(min = 0, max = 100)
+        public int resin = 5;
+
+        @Config.Comment("For attacking a myrmex. Multiplied by 0 for workers, 1 for soldiers, 2 for sentinels and royals, 3 for queens")
+        @Config.Name("Loss Per Attack")
+        @Config.RangeInt(min = 0, max = 100)
+        public int attack = 5;
+
+        @Config.Name("Loss Per Kill")
+        @Config.RangeInt(min = 0, max = 100)
+        public int kill = 15;
     }
 
     public static class Fighting {

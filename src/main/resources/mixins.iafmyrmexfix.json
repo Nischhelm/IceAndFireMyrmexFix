@@ -15,6 +15,7 @@
     "HiveRoomTypeMixin",
     "MyrmexAttackMixin",
     "MyrmexHiveMixin",
+    "MyrmexReputationMixin",
     "MyrmexTradesMixin",
     "MyrmexWorldDataMixin",
     "RoyalAIFlyRandomMixin",

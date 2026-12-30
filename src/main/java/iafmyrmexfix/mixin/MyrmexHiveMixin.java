@@ -108,6 +108,23 @@ public abstract class MyrmexHiveMixin implements IHive {
         return MyrmexConfig.hiveGrowth.myrmexPerRoom;
     }
 
+    // modifyPlayerReputation tells the player when a limit is crossed
+
+    @ModifyExpressionValue(method = {"modifyPlayerReputation", "isPlayerReputationTooLowToFight"}, at = @At(value = "CONSTANT", args = "intValue=25"), remap = false)
+    private int iafmyrmexfix_setPeaceLimit(int original) {
+        return MyrmexConfig.reputation.peace;
+    }
+
+    @ModifyExpressionValue(method = {"modifyPlayerReputation", "isPlayerReputationTooLowToTrade"}, at = @At(value = "CONSTANT", args = "intValue=50"), remap = false)
+    private int iafmyrmexfix_setTradingLimit(int original) {
+        return MyrmexConfig.reputation.trading;
+    }
+
+    @ModifyExpressionValue(method = {"modifyPlayerReputation", "canPlayerCommandHive"}, at = @At(value = "CONSTANT", args = "intValue=75"), remap = false)
+    private int iafmyrmexfix_setCommandingLimit(int original) {
+        return MyrmexConfig.reputation.commanding;
+    }
+
     @Override
     public List<BlockPos> iafmyrmexfix$getFoodRooms() {
         return this.foodRooms;
