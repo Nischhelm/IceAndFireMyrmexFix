@@ -8,29 +8,24 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.Comparator;
-import java.util.List;
-
 /** Picks up eggs and babies that aren't in a nursery */
-public class AIPickupBabies extends AIMyrmex<EntityMyrmexWorker> {
-    private EntityLivingBase baby;
+public class AIPickupBabies extends AIPickup<EntityLivingBase> {
 
     public AIPickupBabies(EntityMyrmexWorker myrmex) {
-        super(myrmex);
+        super(myrmex, EntityLivingBase.class, myrmex.getNavigator().getPathSearchRange());
     }
 
     @Override
     public boolean shouldExecute() {
         IHive hive = this.getHive();
-        if (hive == null || !this.isIdle() || !this.myrmex.shouldLeaveHive() || !this.myrmex.keepSearching) return false;
-        List<BlockPos> nurseries = hive.iafmyrmexfix$getNurseries();
-        if (nurseries.isEmpty()) return false;
+        return hive != null && !hive.iafmyrmexfix$getNurseries().isEmpty() && super.shouldExecute();
+    }
 
-        double range = this.myrmex.getNavigator().getPathSearchRange();
-        this.baby = this.myrmex.world.getEntitiesWithinAABB(EntityLivingBase.class, this.myrmex.getEntityBoundingBox().grow(range, 4, range),
-                        entity -> isBaby(entity) && !entity.isRiding() && nurseries.stream().noneMatch(nursery -> isInNursery(entity, nursery)))
-                .stream().min(Comparator.comparingDouble(this.myrmex::getDistanceSq)).orElse(null);
-        return this.baby != null;
+    @Override
+    protected boolean canPickup(EntityLivingBase entity) {
+        IHive hive = this.getHive();
+        return hive != null && !entity.isRiding() && isBaby(entity)
+                && hive.iafmyrmexfix$getNurseries().stream().noneMatch(nursery -> isInNursery(entity, nursery));
     }
 
     private static boolean isBaby(Entity entity) {
@@ -42,19 +37,7 @@ public class AIPickupBabies extends AIMyrmex<EntityMyrmexWorker> {
     }
 
     @Override
-    public void startExecuting() {
-        this.myrmex.getNavigator().tryMoveToEntityLiving(this.baby, 1.0D);
-    }
-
-    @Override
-    public boolean shouldContinueExecuting() {
-        return this.baby.isEntityAlive() && !this.baby.isRiding() && this.myrmex.shouldLeaveHive() && !this.myrmex.getNavigator().noPath();
-    }
-
-    @Override
-    public void updateTask() {
-        if (this.myrmex.getDistanceSq(this.baby) >= 4) return;
-        this.myrmex.getNavigator().clearPath();
-        this.baby.startRiding(this.myrmex);
+    protected void pickup(EntityLivingBase baby) {
+        baby.startRiding(this.myrmex);
     }
 }
