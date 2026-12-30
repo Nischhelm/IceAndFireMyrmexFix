@@ -1,7 +1,9 @@
 package iafmyrmexfix.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import iafmyrmexfix.MyrmexConfig;
 import iafmyrmexfix.hive.IHive;
 import iafmyrmexfix.hive.RoomTree;
 import net.minecraft.entity.Entity;
@@ -99,6 +101,11 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Inject(method = "writeVillageDataToNBT", at = @At("RETURN"), remap = false)
     private void iafmyrmexfix_markLivingMembers(NBTTagCompound compound, CallbackInfo ci) {
         compound.setBoolean(iafmyrmexfix$ONLY_LIVING_MEMBERS, true);
+    }
+
+    @ModifyExpressionValue(method = "repopulate", at = @At(value = "CONSTANT", args = "intValue=9"), remap = false)
+    private int iafmyrmexfix_setMyrmexPerRoom(int original) {
+        return MyrmexConfig.hiveGrowth.myrmexPerRoom;
     }
 
     @Override

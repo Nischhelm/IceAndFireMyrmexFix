@@ -36,6 +36,10 @@ public class MyrmexConfig {
     @Config.Name("Hive Generation")
     public static HiveGeneration hiveGeneration = new HiveGeneration();
 
+    @Config.Comment("Eggs, number of myrmex and spreading of all hives")
+    @Config.Name("Hive Growth")
+    public static HiveGrowth hiveGrowth = new HiveGrowth();
+
     @Config.Comment("Stats and attacks of each myrmex type. Stats only change for newly spawned myrmex")
     @Config.Name("Fighting")
     public static Fighting fighting = new Fighting();
@@ -204,6 +208,40 @@ public class MyrmexConfig {
         @Config.Name("Baby Royal Weight")
         @Config.RangeInt(min = 0, max = 1000)
         public int babyRoyalWeight = 1;
+    }
+
+    public static class HiveGrowth {
+        @Config.Comment("Queens stop laying eggs at this number of myrmex per room, or when the hive reaches the colony size in the config of Ice and Fire")
+        @Config.Name("Myrmex Per Room")
+        @Config.RangeInt(min = 0, max = 1000)
+        public int myrmexPerRoom = 9;
+
+        @Config.Comment("Royals only mate at this distance in blocks to the edge of any hive, the new queen then digs a hive there")
+        @Config.Name("Min Distance Of New Hives")
+        @Config.RangeInt(min = 0, max = 1000)
+        public int minDistance = 100;
+
+        @Config.Comment("How often queens lay eggs of each type compared to the others. Hives that aren't allowed to reproduce never get royals")
+        @Config.Name("Egg Weights")
+        public EggWeights eggWeights = new EggWeights();
+    }
+
+    public static class EggWeights {
+        @Config.Name("Worker")
+        @Config.RangeInt(min = 0, max = 1000)
+        public int worker = 50;
+
+        @Config.Name("Soldier")
+        @Config.RangeInt(min = 0, max = 1000)
+        public int soldier = 25;
+
+        @Config.Name("Sentinel")
+        @Config.RangeInt(min = 0, max = 1000)
+        public int sentinel = 15;
+
+        @Config.Name("Royal")
+        @Config.RangeInt(min = 0, max = 1000)
+        public int royal = 10;
     }
 
     public static class Fighting {
