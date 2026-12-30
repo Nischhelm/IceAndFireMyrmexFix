@@ -9,11 +9,14 @@
   "mixins": [
     "EntityMyrmexBaseMixin",
     "EntityMyrmexEggMixin",
+    "EntityMyrmexQueenMixin",
     "EntityMyrmexSentinelMixin",
     "EntityMyrmexWorkerMixin",
+    "HiveRoomTypeMixin",
     "MyrmexHiveMixin",
     "MyrmexWorldDataMixin",
     "RoyalAIFlyRandomMixin",
+    "WorldGenMyrmexDecorationMixin",
     "WorldGenMyrmexHiveMixin"
   ],
   "injectors": {

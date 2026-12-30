@@ -8,11 +8,14 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import iafmyrmexfix.MyrmexConfig;
+import iafmyrmexfix.hive.HiveDecoration;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.common.BiomeDictionary;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +28,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Random;
 
@@ -45,10 +49,25 @@ public abstract class WorldGenMyrmexHiveMixin {
 
     @Unique private static final int iafmyrmexfix$MAX_RAMP_EXTENSION = 8;
 
+    @Unique private int iafmyrmexfix$workers;
+    @Unique private int iafmyrmexfix$soldiers;
+    @Unique private int iafmyrmexfix$sentinels;
+    @Unique private int iafmyrmexfix$rooms;
+    @Unique private int iafmyrmexfix$nextRoomChance;
+
     // The lowest height of a chunk is Integer.MAX_VALUE if it isn't calculated yet
     @ModifyVariable(method = {"generate", "func_180709_b"}, at = @At("HEAD"), argsOnly = true, remap = false)
     private BlockPos iafmyrmexfix_limitHeight(BlockPos pos) {
         return pos.getY() < 256 ? pos : new BlockPos(pos.getX(), 15, pos.getZ());
+    }
+
+    @Inject(method = {"generate", "func_180709_b"}, at = @At("HEAD"), remap = false)
+    private void iafmyrmexfix_prepare(World world, Random rand, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        MyrmexConfig.Inhabitants config = MyrmexConfig.hiveGeneration.inhabitants;
+        this.iafmyrmexfix$workers = HiveDecoration.getRandomCount(rand, config.minWorkers, config.maxWorkers);
+        this.iafmyrmexfix$soldiers = HiveDecoration.getRandomCount(rand, config.minSoldiers, config.maxSoldiers);
+        this.iafmyrmexfix$sentinels = HiveDecoration.getRandomCount(rand, config.minSentinels, config.maxSentinels);
+        this.iafmyrmexfix$rooms = 0;
     }
 
     // ---- Tunnels start further inside of the queen's room and one block lower, so there is no step myrmex get stuck on
@@ -70,10 +89,13 @@ public abstract class WorldGenMyrmexHiveMixin {
 
     // ---- At least one of the four tunnels of the queen's room leads to an entrance
 
-    @Inject(method = "generatePath", at = @At("HEAD"), remap = false)
-    private void iafmyrmexfix_chooseEntranceTunnel(CallbackInfo ci, @Local(argsOnly = true) Random rand, @Local(argsOnly = true) EnumFacing direction, @Local(argsOnly = true, ordinal = 1) int roomChance, @Share("isEntrance") LocalBooleanRef isEntrance) {
+    @Inject(method = "generatePath", at = @At("HEAD"), cancellable = true, remap = false)
+    private void iafmyrmexfix_prepareTunnel(CallbackInfo ci, @Local(argsOnly = true) Random rand, @Local(argsOnly = true) EnumFacing direction, @Local(argsOnly = true, ordinal = 1) int roomChance, @Share("isEntrance") LocalBooleanRef isEntrance) {
         // Tunnels are generated in the order north, south, west, east, which have the indices 2 to 5
         isEntrance.set(!this.small && roomChance == 100 && this.entrances == 0 && rand.nextInt(6 - direction.getIndex()) == 0);
+
+        this.iafmyrmexfix$nextRoomChance = (int) (roomChance * MyrmexConfig.hiveGeneration.tunnelChanceMultiplier);
+        if (!this.small && !isEntrance.get() && this.iafmyrmexfix$rooms >= MyrmexConfig.hiveGeneration.maxRooms) ci.cancel();
     }
 
     @ModifyExpressionValue(
@@ -96,6 +118,126 @@ public abstract class WorldGenMyrmexHiveMixin {
     )
     private int iafmyrmexfix_ignoreRoomCount(int original, @Share("isEntrance") LocalBooleanRef isEntrance) {
         return isEntrance.get() ? Integer.MAX_VALUE : original;
+    }
+
+    // ---- Number of rooms and entrances
+
+    @ModifyExpressionValue(
+            method = "generatePath",
+            slice = @Slice(from = @At(value = "FIELD", target = "entrances:I", opcode = Opcodes.GETFIELD, ordinal = 1, remap = false)),
+            at = @At(value = "CONSTANT", args = "intValue=3", ordinal = 0),
+            remap = false
+    )
+    private int iafmyrmexfix_setMaxEntrances(int original) {
+        return MyrmexConfig.hiveGeneration.maxEntrances;
+    }
+
+    @ModifyVariable(method = "generateRoom", at = @At("HEAD"), argsOnly = true, ordinal = 2, remap = false)
+    private int iafmyrmexfix_setRoomChance(int roomChance) {
+        this.iafmyrmexfix$rooms++;
+        return this.iafmyrmexfix$nextRoomChance;
+    }
+
+    @ModifyExpressionValue(method = "generateRoom", at = @At(value = "CONSTANT", args = "intValue=3"), remap = false)
+    private int iafmyrmexfix_setTunnelRarity(int original) {
+        return MyrmexConfig.hiveGeneration.tunnelRarity;
+    }
+
+    // ---- Myrmex the hive starts with. The random numbers are added to a minimum of 4 workers, 2 soldiers and 0 sentinels
+
+    @ModifyExpressionValue(method = {"generateHive", "generateMainRoom"}, at = @At(value = "INVOKE", target = "Ljava/util/Random;nextInt(I)I", ordinal = 4), remap = false)
+    private int iafmyrmexfix_setWorkerCount(int original) {
+        return this.iafmyrmexfix$workers - 4;
+    }
+
+    @ModifyExpressionValue(method = {"generateHive", "generateMainRoom"}, at = @At(value = "INVOKE", target = "Ljava/util/Random;nextInt(I)I", ordinal = 5), remap = false)
+    private int iafmyrmexfix_setSoldierCount(int original) {
+        return this.iafmyrmexfix$soldiers - 2;
+    }
+
+    @ModifyExpressionValue(method = {"generateHive", "generateMainRoom"}, at = @At(value = "INVOKE", target = "Ljava/util/Random;nextInt(I)I", ordinal = 6), remap = false)
+    private int iafmyrmexfix_setSentinelCount(int original) {
+        return this.iafmyrmexfix$sentinels;
+    }
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=4", ordinal = 0), remap = false)
+    private int iafmyrmexfix_setBabyRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.inhabitants.babyRarity);
+    }
+
+    @ModifyExpressionValue(
+            method = "decorate",
+            slice = @Slice(from = @At(value = "FIELD", target = "small:Z", opcode = Opcodes.GETFIELD, remap = false)),
+            at = @At(value = "INVOKE", target = "Ljava/util/Random;nextInt(I)I", ordinal = 0),
+            remap = false
+    )
+    private int iafmyrmexfix_setBabyType(int original, @Local(argsOnly = true) Random rand) {
+        MyrmexConfig.Inhabitants config = MyrmexConfig.hiveGeneration.inhabitants;
+        // The index matches the cases of the original switch, workers are the default case
+        int type = HiveDecoration.getWeightedIndex(rand, config.babyWorkerWeight, config.babySoldierWeight, config.babySentinelWeight, config.babyRoyalWeight);
+        return type == -1 ? original : type;
+    }
+
+    // ---- Decoration of rooms
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=45"), remap = false)
+    private int iafmyrmexfix_setSkeletonRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.decoration.skeletonRarity);
+    }
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=13"), remap = false)
+    private int iafmyrmexfix_setLeavesRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.decoration.leavesRarity);
+    }
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=6"), remap = false)
+    private int iafmyrmexfix_setMushroomRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.decoration.mushroomRarity);
+    }
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=24"), remap = false)
+    private int iafmyrmexfix_setTrashHeapRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.decoration.trashHeapRarity);
+    }
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=12", ordinal = 0), remap = false)
+    private int iafmyrmexfix_setCropRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.decoration.cropRarity);
+    }
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=12", ordinal = 1), remap = false)
+    private int iafmyrmexfix_setFoodCocoonRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.decoration.foodCocoonRarity);
+    }
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=12", ordinal = 2), remap = false)
+    private int iafmyrmexfix_setGoldRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.decoration.goldRarity);
+    }
+
+    @ModifyExpressionValue(method = "decorate", at = @At(value = "CONSTANT", args = "intValue=12", ordinal = 3), remap = false)
+    private int iafmyrmexfix_setTrashCocoonRarity(int original) {
+        return HiveDecoration.getBound(MyrmexConfig.hiveGeneration.decoration.trashCocoonRarity);
+    }
+
+    @WrapOperation(
+            method = "decorate",
+            at = @At(value = "INVOKE", target = "generatePumpkins(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;ILjava/util/Random;)V", remap = false),
+            remap = false
+    )
+    private void iafmyrmexfix_useCrops(World world, BlockPos pos, BlockPos center, int size, Random rand, Operation<Void> original) {
+        MyrmexConfig.Decoration config = MyrmexConfig.hiveGeneration.decoration;
+        boolean isJungle = BiomeDictionary.hasType(world.getBiome(pos), BiomeDictionary.Type.JUNGLE);
+        HiveDecoration.placeOnFloor(world, pos, HiveDecoration.getRandomState(isJungle ? config.jungleCrops : config.crops, rand));
+    }
+
+    @WrapOperation(
+            method = "decorate",
+            at = @At(value = "INVOKE", target = "generateMushrooms(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;ILjava/util/Random;)V", remap = false),
+            remap = false
+    )
+    private void iafmyrmexfix_useMushrooms(World world, BlockPos pos, BlockPos center, int size, Random rand, Operation<Void> original) {
+        HiveDecoration.placeOnFloor(world, pos, HiveDecoration.getRandomState(MyrmexConfig.hiveGeneration.decoration.mushrooms, rand));
     }
 
     // ---- Larger opening at the surface, so entrances don't end up blocked
