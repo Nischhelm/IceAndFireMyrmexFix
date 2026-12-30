@@ -31,6 +31,10 @@ public class MyrmexConfig {
     @Config.Name("Hive Generation")
     public static final HiveGeneration hiveGeneration = new HiveGeneration();
 
+    @Config.Comment("Stats and attacks of each myrmex type. Stats only change for newly spawned myrmex")
+    @Config.Name("Fighting")
+    public static final Fighting fighting = new Fighting();
+
     public static class HiveGeneration {
         @Config.Comment("Hives stop growing at this number of rooms, not counting the room of the queen")
         @Config.Name("Max Rooms")
@@ -195,6 +199,71 @@ public class MyrmexConfig {
         @Config.Name("Baby Royal Weight")
         @Config.RangeInt(min = 0, max = 1000)
         public int babyRoyalWeight = 1;
+    }
+
+    public static class Fighting {
+        @Config.Comment("20 health, 4 armor, 3 damage")
+        @Config.Name("Worker")
+        public final Caste worker = new Caste(2, 60, 2);
+
+        @Config.Comment("40 health, 6 armor, 6 damage")
+        @Config.Name("Soldier")
+        public final Caste soldier = new Caste(2, 200, 3);
+
+        @Config.Comment("60 health, 12 armor, 9 damage. Stings twice per attack, its other attacks deal a half or less of the damage")
+        @Config.Name("Sentinel")
+        public final Caste sentinel = new Caste(1, 100, 4);
+
+        @Config.Comment("50 health, 9 armor, 6 damage")
+        @Config.Name("Royal")
+        public final Caste royal = new Caste(2, 70, 2);
+
+        @Config.Comment("120 health, 15 armor, 10 damage")
+        @Config.Name("Queen")
+        public final Caste queen = new Caste(2, 200, 3);
+    }
+
+    public static class Caste {
+        @Config.Name("Health Multiplier")
+        @Config.RangeDouble(min = 0.05, max = 100)
+        public double healthMultiplier = 1;
+
+        @Config.Name("Armor Multiplier")
+        @Config.RangeDouble(min = 0, max = 100)
+        public double armorMultiplier = 1;
+
+        @Config.Comment("Applies to all attacks, on top of the base attack strength in the config of Ice and Fire if it has one")
+        @Config.Name("Damage Multiplier")
+        @Config.RangeDouble(min = 0, max = 100)
+        public double damageMultiplier = 1;
+
+        @Config.Comment("Damage of the sting compared to a normal attack")
+        @Config.Name("Sting Damage Multiplier")
+        @Config.RangeDouble(min = 0, max = 100)
+        public double stingMultiplier;
+
+        @Config.Comment("Duration of the poison from the sting in ticks, 0 for no poison")
+        @Config.Name("Sting Poison Duration")
+        @Config.RangeInt(min = 0)
+        public int poisonDuration;
+
+        @Config.Name("Sting Poison Level")
+        @Config.RangeInt(min = 1, max = 128)
+        public int poisonLevel;
+
+        private final double defaultStingMultiplier;
+
+        private Caste(double stingMultiplier, int poisonDuration, int poisonLevel) {
+            this.defaultStingMultiplier = stingMultiplier;
+            this.stingMultiplier = stingMultiplier;
+            this.poisonDuration = poisonDuration;
+            this.poisonLevel = poisonLevel;
+        }
+
+        /** @param damage of the sting with the multiplier of Ice and Fire */
+        public float getStingDamage(float damage) {
+            return (float) (damage * this.stingMultiplier / this.defaultStingMultiplier);
+        }
     }
 
     @Mod.EventBusSubscriber(modid = Tags.MODID)

@@ -6,6 +6,7 @@ import com.github.alexthe666.iceandfire.block.BlockMyrmexConnectedResin;
 import com.github.alexthe666.iceandfire.block.BlockMyrmexResin;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import iafmyrmexfix.MyrmexStats;
 import iafmyrmexfix.ai.PathNavigateHive;
 import iafmyrmexfix.hive.IHive;
 import iafmyrmexfix.hive.IHiveMember;
@@ -30,6 +31,11 @@ public abstract class EntityMyrmexBaseMixin extends EntityAnimal implements IHiv
 
     private EntityMyrmexBaseMixin(World world) {
         super(world);
+    }
+
+    @Inject(method = "<init>", at = @At("RETURN"), remap = false)
+    private void iafmyrmexfix_applyMultipliers(CallbackInfo ci) {
+        MyrmexStats.applyMultipliers((EntityMyrmexBase) (Object) this);
     }
 
     @Override
