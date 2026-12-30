@@ -2,13 +2,18 @@ package iafmyrmexfix;
 
 import fermiumbooter.FermiumRegistryAPI;
 import fermiumbooter.annotations.MixinConfig;
+import meldexun.betterconfig.api.BetterConfig;
+import meldexun.betterconfig.api.BetterConfigManager;
 import net.minecraftforge.common.config.Config;
-import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-@Config(modid = Tags.MODID)
+@BetterConfig(
+        modid = Tags.MODID,
+        bigCategoryComments = false,
+        lowerCaseCategories = false
+)
 @MixinConfig(name = Tags.MODID, classloadEarly = true)
 public class MyrmexConfig {
     static {
@@ -29,11 +34,11 @@ public class MyrmexConfig {
 
     @Config.Comment("Size, rooms and inhabitants of newly generated hives")
     @Config.Name("Hive Generation")
-    public static final HiveGeneration hiveGeneration = new HiveGeneration();
+    public static HiveGeneration hiveGeneration = new HiveGeneration();
 
     @Config.Comment("Stats and attacks of each myrmex type. Stats only change for newly spawned myrmex")
     @Config.Name("Fighting")
-    public static final Fighting fighting = new Fighting();
+    public static Fighting fighting = new Fighting();
 
     public static class HiveGeneration {
         @Config.Comment("Hives stop growing at this number of rooms, not counting the room of the queen")
@@ -65,15 +70,15 @@ public class MyrmexConfig {
 
         @Config.Comment("How often each room type is chosen compared to the others. The first two rooms are always a food room and a nursery")
         @Config.Name("Room Weights")
-        public final RoomWeights roomWeights = new RoomWeights();
+        public RoomWeights roomWeights = new RoomWeights();
 
         @Config.Comment("Decoration of the rooms. Rarities are a 1 in X chance per floor block, 0 turns the decoration off")
         @Config.Name("Decoration")
-        public final Decoration decoration = new Decoration();
+        public Decoration decoration = new Decoration();
 
         @Config.Comment("Myrmex a hive starts with, besides the queen")
         @Config.Name("Inhabitants")
-        public final Inhabitants inhabitants = new Inhabitants();
+        public Inhabitants inhabitants = new Inhabitants();
     }
 
     public static class RoomWeights {
@@ -204,23 +209,23 @@ public class MyrmexConfig {
     public static class Fighting {
         @Config.Comment("20 health, 4 armor, 3 damage")
         @Config.Name("Worker")
-        public final Caste worker = new Caste(2, 60, 2);
+        public Caste worker = new Caste(2, 60, 2);
 
         @Config.Comment("40 health, 6 armor, 6 damage")
         @Config.Name("Soldier")
-        public final Caste soldier = new Caste(2, 200, 3);
+        public Caste soldier = new Caste(2, 200, 3);
 
         @Config.Comment("60 health, 12 armor, 9 damage. Stings twice per attack, its other attacks deal a half or less of the damage")
         @Config.Name("Sentinel")
-        public final Caste sentinel = new Caste(1, 100, 4);
+        public Caste sentinel = new Caste(1, 100, 4);
 
         @Config.Comment("50 health, 9 armor, 6 damage")
         @Config.Name("Royal")
-        public final Caste royal = new Caste(2, 70, 2);
+        public Caste royal = new Caste(2, 70, 2);
 
         @Config.Comment("120 health, 15 armor, 10 damage")
         @Config.Name("Queen")
-        public final Caste queen = new Caste(2, 200, 3);
+        public Caste queen = new Caste(2, 200, 3);
     }
 
     public static class Caste {
@@ -251,26 +256,20 @@ public class MyrmexConfig {
         @Config.RangeInt(min = 1, max = 128)
         public int poisonLevel;
 
-        private final double defaultStingMultiplier;
+        /** For BetterConfig */
+        public Caste() {}
 
         private Caste(double stingMultiplier, int poisonDuration, int poisonLevel) {
-            this.defaultStingMultiplier = stingMultiplier;
             this.stingMultiplier = stingMultiplier;
             this.poisonDuration = poisonDuration;
             this.poisonLevel = poisonLevel;
-        }
-
-        /** @param damage of the sting with the multiplier of Ice and Fire */
-        public float getStingDamage(float damage) {
-            return (float) (damage * this.stingMultiplier / this.defaultStingMultiplier);
-        }
-    }
+        }    }
 
     @Mod.EventBusSubscriber(modid = Tags.MODID)
     private static class EventHandler {
         @SubscribeEvent
         public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
-            if (event.getModID().equals(Tags.MODID)) ConfigManager.sync(Tags.MODID, Config.Type.INSTANCE);
+            if (event.getModID().equals(Tags.MODID)) BetterConfigManager.sync(Tags.MODID);
         }
     }
 }

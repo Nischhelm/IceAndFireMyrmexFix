@@ -28,6 +28,13 @@ public class MyrmexStats {
         myrmex.setHealth(myrmex.getMaxHealth());
     }
 
+    /** @param damage of the sting with the multiplier of Ice and Fire */
+    public static float getStingDamage(EntityMyrmexBase myrmex, float damage) {
+        MyrmexConfig.Caste config = getConfig(myrmex);
+        if (config == null) return damage;
+        return (float) (damage * config.stingMultiplier / (myrmex instanceof EntityMyrmexSentinel ? 1 : 2));
+    }
+
     private static void multiply(EntityMyrmexBase myrmex, IAttribute attribute, double multiplier) {
         myrmex.getEntityAttribute(attribute).setBaseValue(myrmex.getEntityAttribute(attribute).getBaseValue() * multiplier);
     }

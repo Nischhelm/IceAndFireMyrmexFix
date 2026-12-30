@@ -21,8 +21,7 @@ public abstract class MyrmexAttackMixin {
     @WrapOperation(method = "onLivingUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;attackEntityFrom(Lnet/minecraft/util/DamageSource;F)Z"))
     private boolean iafmyrmexfix_changeStingDamage(EntityLivingBase target, DamageSource source, float damage, Operation<Boolean> original) {
         EntityMyrmexBase myrmex = (EntityMyrmexBase) (Object) this;
-        MyrmexConfig.Caste config = MyrmexStats.getConfig(myrmex);
-        if (config != null && myrmex.getAnimation() == ANIMATION_STING) damage = config.getStingDamage(damage);
+        if (myrmex.getAnimation() == ANIMATION_STING) damage = MyrmexStats.getStingDamage(myrmex, damage);
         return original.call(target, source, damage);
     }
 
