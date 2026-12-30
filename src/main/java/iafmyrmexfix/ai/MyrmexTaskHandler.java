@@ -42,6 +42,10 @@ public class MyrmexTaskHandler {
         } else if (myrmex instanceof EntityMyrmexSentinel) {
             EntityMyrmexSentinel sentinel = (EntityMyrmexSentinel) myrmex;
             replace(sentinel, sentinel.tasks, MyrmexAIFindHidingSpot.class, AIFindHidingSpot::new);
+        } else if (myrmex instanceof EntityMyrmexRoyal) {
+            EntityMyrmexRoyal royal = (EntityMyrmexRoyal) myrmex;
+            replace(royal, royal.tasks, MyrmexAIMoveToMate.class, AIMoveToMate::new);
+            replace(royal, royal.targetTasks, MyrmexAIFindMate.class, AIFindMate::new);
         }
     }
 
