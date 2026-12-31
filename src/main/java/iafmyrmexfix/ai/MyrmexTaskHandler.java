@@ -33,6 +33,8 @@ public class MyrmexTaskHandler {
             replace(worker, worker.tasks, MyrmexAIStoreBabies.class, AIStoreBabies::new);
             replace(worker, worker.tasks, MyrmexAIStoreItems.class, AIStoreItems::new);
             replace(worker, worker.tasks, MyrmexAIForage.class, AIForage::new);
+            // Before entering the hive, which workers do as soon as they hold something
+            worker.tasks.addTask(3, new AIExtendEntrance(worker));
             replace(worker, worker.targetTasks, MyrmexAIForageForItems.class, AIForageForItems::new);
             replace(worker, worker.targetTasks, MyrmexAIPickupBabies.class, AIPickupBabies::new);
         } else if (myrmex instanceof EntityMyrmexSoldier) {

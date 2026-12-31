@@ -229,6 +229,21 @@ public class MyrmexConfig {
         @Config.Name("Replace Dead Queens")
         public boolean replaceDeadQueens = true;
 
+        @Config.Comment("Chance for workers coming out of the hive to carry a resin block of the entrance further outside. 0 to never do it")
+        @Config.Name("Entrance Building Chance")
+        @Config.RangeDouble(min = 0, max = 1)
+        public double entranceBuildingChance = 0.2;
+
+        @Config.Comment("Chance that the original resin block stays in place, so the entrance gets larger")
+        @Config.Name("Entrance Duplication Chance")
+        @Config.RangeDouble(min = 0, max = 1)
+        public double entranceDuplicationChance = 0.15;
+
+        @Config.Comment("Workers don't place resin further away from the center of the entrance than this")
+        @Config.Name("Max Entrance Radius")
+        @Config.RangeInt(min = 0, max = 32)
+        public int maxEntranceRadius = 16;
+
         @Config.Comment("How often queens lay eggs of each type compared to the others. Hives that aren't allowed to reproduce never get royals")
         @Config.Name("Egg Weights")
         public EggWeights eggWeights = new EggWeights();
