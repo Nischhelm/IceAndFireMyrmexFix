@@ -1,6 +1,7 @@
 package iafmyrmexfix.ai;
 
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexWorker;
+import iafmyrmexfix.hive.IHive;
 import net.minecraft.entity.Entity;
 import net.minecraft.pathfinding.Path;
 import net.minecraft.pathfinding.PathPoint;
@@ -20,6 +21,7 @@ public abstract class AIPickup<E extends Entity> extends AIMyrmex<EntityMyrmexWo
     private final Map<UUID, Integer> ignoredUntil = new HashMap<>();
     private E target;
     private Path path;
+    private boolean wasInShaft;
 
     protected AIPickup(EntityMyrmexWorker myrmex, Class<E> type, double range) {
         super(myrmex);
@@ -35,6 +37,11 @@ public abstract class AIPickup<E extends Entity> extends AIMyrmex<EntityMyrmexWo
     public boolean shouldExecute() {
         if (!this.isIdle() || !this.myrmex.shouldLeaveHive() || !this.myrmex.keepSearching) return false;
         this.ignoredUntil.values().removeIf(tick -> tick < this.myrmex.ticksExisted);
+        // Paths out of the steep shaft are hard to find, so everything ignored in there gets another chance
+        IHive hive = this.getHive();
+        boolean isInShaft = hive != null && this.isInShaft(hive) && this.myrmex.posY < hive.iafmyrmexfix$getNearestEntrance(this.myrmex, false).getY();
+        if (this.wasInShaft && !isInShaft) this.ignoredUntil.clear();
+        this.wasInShaft = isInShaft;
         this.target = this.myrmex.world.getEntitiesWithinAABB(this.type, this.myrmex.getEntityBoundingBox().grow(this.range, 4, this.range),
                         entity -> entity.isEntityAlive() && !this.ignoredUntil.containsKey(entity.getUniqueID()) && this.canPickup(entity))
                 .stream().min(Comparator.comparingDouble(this.myrmex::getDistanceSq)).orElse(null);
