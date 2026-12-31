@@ -237,7 +237,7 @@ public class MyrmexConfig {
         @Config.Comment("Chance that the original resin block stays in place, so the entrance gets larger")
         @Config.Name("Entrance Duplication Chance")
         @Config.RangeDouble(min = 0, max = 1)
-        public double entranceDuplicationChance = 0.15;
+        public double entranceDuplicationChance = 0.5;
 
         @Config.Comment("Workers don't place resin further away from the center of the entrance than this")
         @Config.Name("Max Entrance Radius")
