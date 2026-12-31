@@ -48,6 +48,7 @@ public abstract class WorldGenMyrmexHiveMixin {
     @Shadow(remap = false) public abstract void generateSphere(World world, Random rand, BlockPos position, int size, int height, IBlockState fill);
 
     @Unique private static final int iafmyrmexfix$MAX_RAMP_EXTENSION = 8;
+    @Unique private static final int iafmyrmexfix$ROOM_RAMP_LENGTH = 6;
 
     @Unique private int iafmyrmexfix$workers;
     @Unique private int iafmyrmexfix$soldiers;
@@ -85,6 +86,43 @@ public abstract class WorldGenMyrmexHiveMixin {
     @ModifyArg(method = {"generateHive", "generateMainRoom"}, at = @At(value = "INVOKE", target = "generatePath", remap = false), remap = false)
     private BlockPos iafmyrmexfix_lowerTunnels(BlockPos pos) {
         return pos.down();
+    }
+
+    /** Rooms can be more than one block lower than their tunnels, which is too high for myrmex */
+    @Inject(method = "generatePath", at = @At("RETURN"), remap = false)
+    private void iafmyrmexfix_addTunnelRamps(CallbackInfo ci, @Local(argsOnly = true) World world, @Local(argsOnly = true) BlockPos start, @Local(argsOnly = true, ordinal = 0) int length, @Local(argsOnly = true) EnumFacing direction) {
+        for (int side = -1; side <= 1; side++) this.iafmyrmexfix$removeSteps(world, start.offset(direction.rotateY(), side), length, direction);
+    }
+
+    /** Raises the floor of the tunnel and the rooms at its ends until there are no steps higher than one block. Does nothing if there is no tunnel. */
+    @Unique
+    private void iafmyrmexfix$removeSteps(World world, BlockPos start, int length, EnumFacing direction) {
+        for (int i = 0; i < length; i++) if (!iafmyrmexfix$isFree(world, start.offset(direction, i))) return;
+        int first = 0;
+        while (first > -iafmyrmexfix$ROOM_RAMP_LENGTH && iafmyrmexfix$isFree(world, start.offset(direction, first - 1))) first--;
+        int last = length - 1;
+        while (last < length + iafmyrmexfix$ROOM_RAMP_LENGTH && iafmyrmexfix$isFree(world, start.offset(direction, last + 1))) last++;
+
+        int[] heights = new int[last - first + 1];
+        int[] floors = new int[heights.length];
+        for (int i = 0; i < floors.length; i++) {
+            BlockPos pos = start.offset(direction, first + i);
+            while (pos.getY() > 1 && iafmyrmexfix$isFree(world, pos.down())) pos = pos.down();
+            heights[i] = floors[i] = pos.getY();
+        }
+        for (int i = 1; i < heights.length; i++) heights[i] = Math.max(heights[i], heights[i - 1] - 1);
+        for (int i = heights.length - 2; i >= 0; i--) heights[i] = Math.max(heights[i], heights[i + 1] - 1);
+
+        for (int i = 0; i < heights.length; i++) {
+            BlockPos pos = start.offset(direction, first + i);
+            for (int y = floors[i]; y < heights[i]; y++)
+                world.setBlockState(new BlockPos(pos.getX(), y, pos.getZ()), this.jungle ? JUNGLE_RESIN : DESERT_RESIN, 2);
+        }
+    }
+
+    @Unique
+    private static boolean iafmyrmexfix$isFree(World world, BlockPos pos) {
+        return !world.getBlockState(pos).getMaterial().blocksMovement();
     }
 
     // ---- At least one of the four tunnels of the queen's room leads to an entrance
