@@ -22,12 +22,15 @@ public class AIStoreItems extends AIMyrmex<EntityMyrmexWorker> {
     private static final int RETRY_DELAY = 200;
 
     private static final double REACH_SQ = 5.5;
+    /** For cocoons myrmex can't get close to, for example because of leaves on top of them */
+    private static final double BLOCKED_REACH_SQ = 20;
     private static final int MIN_PROGRESS = 2;
 
     private final List<BlockPos> fullRooms = new ArrayList<>();
     private final Set<BlockPos> unreachableCocoons = new HashSet<>();
     private Path path;
     private BlockPos cocoonPos;
+    private double reachSq;
     private boolean endsAtCocoon;
     private int nextTry;
 
@@ -74,16 +77,20 @@ public class AIStoreItems extends AIMyrmex<EntityMyrmexWorker> {
 
     /** Whether the path ends in reach of the cocoon, or at least gets the myrmex closer to it */
     private boolean leadsToCocoon() {
+        this.reachSq = REACH_SQ;
         if (this.isCocoonInReach()) return true;
         PathPoint end = this.path == null ? null : this.path.getFinalPathPoint();
-        if (end == null) return false;
-        double distanceSq = this.cocoonPos.distanceSq(end.x + 0.5, end.y, end.z + 0.5);
+        double distanceSq = end == null ? Double.MAX_VALUE : this.cocoonPos.distanceSq(end.x + 0.5, end.y, end.z + 0.5);
         this.endsAtCocoon = distanceSq < REACH_SQ;
-        return this.endsAtCocoon || Math.sqrt(distanceSq) <= Math.sqrt(this.myrmex.getDistanceSq(this.cocoonPos)) - MIN_PROGRESS;
+        if (this.endsAtCocoon || Math.sqrt(distanceSq) <= Math.sqrt(this.myrmex.getDistanceSq(this.cocoonPos)) - MIN_PROGRESS) return true;
+
+        this.reachSq = BLOCKED_REACH_SQ;
+        this.endsAtCocoon = distanceSq < BLOCKED_REACH_SQ;
+        return this.endsAtCocoon || this.isCocoonInReach();
     }
 
     private boolean isCocoonInReach() {
-        return this.myrmex.getDistanceSq(this.cocoonPos) < REACH_SQ;
+        return this.myrmex.getDistanceSq(this.cocoonPos) < this.reachSq;
     }
 
     @Override
