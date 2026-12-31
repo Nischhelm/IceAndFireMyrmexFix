@@ -5,7 +5,10 @@ import com.github.alexthe666.iceandfire.block.BlockMyrmexCocoon;
 import com.github.alexthe666.iceandfire.block.BlockMyrmexConnectedResin;
 import com.github.alexthe666.iceandfire.block.BlockMyrmexResin;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
+import com.github.alexthe666.iceandfire.entity.EntityMyrmexQueen;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import iafmyrmexfix.MyrmexStats;
 import iafmyrmexfix.ai.PathNavigateHive;
 import iafmyrmexfix.hive.IHive;
@@ -41,6 +44,12 @@ public abstract class EntityMyrmexBaseMixin extends EntityAnimal implements IHiv
     @Override
     public IHive iafmyrmexfix$getHive() {
         return this.iafmyrmexfix$hive;
+    }
+
+    /** The queen can be dead or in unloaded chunks */
+    @WrapOperation(method = "onStaffInteract", at = @At(value = "INVOKE", target = "Lcom/github/alexthe666/iceandfire/entity/EntityMyrmexQueen;hasCustomName()Z"))
+    private boolean iafmyrmexfix_allowMissingQueen(EntityMyrmexQueen queen, Operation<Boolean> original) {
+        return queen != null && original.call(queen);
     }
 
     // The type of the hive field and getHive() depends on the Ice and Fire version, so the hive is captured here instead

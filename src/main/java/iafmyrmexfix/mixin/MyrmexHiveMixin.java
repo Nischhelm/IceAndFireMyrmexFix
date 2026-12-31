@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import iafmyrmexfix.MyrmexConfig;
 import iafmyrmexfix.hive.IHive;
+import iafmyrmexfix.hive.IHiveMember;
 import iafmyrmexfix.hive.RoomTree;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -77,6 +78,13 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Override
     public void iafmyrmexfix$removeMember(Entity myrmex) {
         this.myrmexList.remove(myrmex.getUniqueID());
+    }
+
+    /** The staff asks for the queen, not all loaded queens have a hive */
+    @ModifyExpressionValue(method = "getQueen", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getEntities(Ljava/lang/Class;Lcom/google/common/base/Predicate;)Ljava/util/List;"))
+    private List<Entity> iafmyrmexfix_ignoreQueensWithoutHive(List<Entity> queens) {
+        queens.removeIf(queen -> IHiveMember.getHive(queen) == null);
+        return queens;
     }
 
     /** Myrmex set the world of their hive to the one they are in, which can be a different dimension */
