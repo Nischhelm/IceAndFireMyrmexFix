@@ -52,6 +52,8 @@ repositories {
     flatDir {
         dirs 'libs'
     }
+    // before the forge maven that ForgeGradle adds, which is often slow or down
+    mavenCentral()
 }
 
 dependencies {
