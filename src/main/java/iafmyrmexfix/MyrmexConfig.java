@@ -225,6 +225,10 @@ public class MyrmexConfig {
         @Config.RangeInt(min = 0, max = 1000)
         public int minDistance = 100;
 
+        @Config.Comment("When a queen dies, a royal inside the hive becomes the new queen. If there is none, the youngest egg or larva does")
+        @Config.Name("Replace Dead Queens")
+        public boolean replaceDeadQueens = true;
+
         @Config.Comment("How often queens lay eggs of each type compared to the others. Hives that aren't allowed to reproduce never get royals")
         @Config.Name("Egg Weights")
         public EggWeights eggWeights = new EggWeights();

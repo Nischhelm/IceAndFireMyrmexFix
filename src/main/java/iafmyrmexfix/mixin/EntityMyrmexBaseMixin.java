@@ -22,6 +22,7 @@ import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
@@ -30,6 +31,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityMyrmexBase.class)
 public abstract class EntityMyrmexBaseMixin extends EntityAnimal implements IHiveMember {
+    @Shadow(remap = false) protected int growthTicks;
+
     @Unique private IHive iafmyrmexfix$hive;
 
     private EntityMyrmexBaseMixin(World world) {
@@ -44,6 +47,22 @@ public abstract class EntityMyrmexBaseMixin extends EntityAnimal implements IHiv
     @Override
     public IHive iafmyrmexfix$getHive() {
         return this.iafmyrmexfix$hive;
+    }
+
+    @Override
+    public int iafmyrmexfix$getGrowthTicks() {
+        return this.growthTicks;
+    }
+
+    @Inject(method = "onUpdate", at = @At("RETURN"))
+    private void iafmyrmexfix_tickHive(CallbackInfo ci) {
+        if (!this.world.isRemote && this.iafmyrmexfix$hive != null) this.iafmyrmexfix$hive.iafmyrmexfix$tick(this.world);
+    }
+
+    @Inject(method = "onDeath", at = @At("RETURN"))
+    private void iafmyrmexfix_startSuccession(CallbackInfo ci) {
+        if (!this.world.isRemote && this.dead && this.iafmyrmexfix$hive != null && (Object) this instanceof EntityMyrmexQueen)
+            this.iafmyrmexfix$hive.iafmyrmexfix$onQueenDeath();
     }
 
     /** The queen can be dead or in unloaded chunks */

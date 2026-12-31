@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import iafmyrmexfix.MyrmexConfig;
 import iafmyrmexfix.hive.IHive;
 import iafmyrmexfix.hive.IHiveMember;
+import iafmyrmexfix.hive.QueenSuccession;
 import iafmyrmexfix.hive.RoomTree;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -48,12 +49,18 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Shadow(remap = false) public boolean hasOwner;
     @Shadow(remap = false) public UUID ownerUUID;
 
+    @Shadow(remap = false) public abstract void tick(int tickCounter, World world);
     @Shadow(remap = false) public abstract BlockPos getClosestEntranceToEntity(Entity entity, Random random, boolean randomize);
     @Shadow(remap = false) public abstract BlockPos getClosestEntranceBottomToEntity(Entity entity, Random random);
 
     @Unique private static final String iafmyrmexfix$ONLY_LIVING_MEMBERS = "iafmyrmexfix:OnlyLivingMembers";
 
+    @Unique private static final String iafmyrmexfix$NEEDS_QUEEN = "iafmyrmexfix:NeedsQueen";
+    @Unique private static final int iafmyrmexfix$SUCCESSION_INTERVAL = 20;
+
     @Unique private RoomTree iafmyrmexfix$roomTree;
+    @Unique private long iafmyrmexfix$lastTick = -1;
+    @Unique private boolean iafmyrmexfix$needsQueen;
 
     @Override
     public BlockPos iafmyrmexfix$getCenter() {
@@ -80,6 +87,27 @@ public abstract class MyrmexHiveMixin implements IHive {
         this.myrmexList.remove(myrmex.getUniqueID());
     }
 
+    @Override
+    public void iafmyrmexfix$onQueenDeath() {
+        this.iafmyrmexfix$needsQueen = true;
+    }
+
+    @Override
+    public void iafmyrmexfix$tick(World world) {
+        this.tick(0, world);
+    }
+
+    /** Queens tick their hive as well */
+    @WrapMethod(method = "tick", remap = false)
+    private void iafmyrmexfix_tickOnce(int tickCounter, World world, Operation<Void> original) {
+        long time = world.getTotalWorldTime();
+        if (time == this.iafmyrmexfix$lastTick) return;
+        this.iafmyrmexfix$lastTick = time;
+        original.call(tickCounter, world);
+        if (this.iafmyrmexfix$needsQueen && MyrmexConfig.hiveGrowth.replaceDeadQueens && this.world != null && time % iafmyrmexfix$SUCCESSION_INTERVAL == 0)
+            this.iafmyrmexfix$needsQueen = !QueenSuccession.findQueen(this, this.world);
+    }
+
     /** The staff asks for the queen, not all loaded queens have a hive */
     @ModifyExpressionValue(method = "getQueen", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getEntities(Ljava/lang/Class;Lcom/google/common/base/Predicate;)Ljava/util/List;"))
     private List<Entity> iafmyrmexfix_ignoreQueensWithoutHive(List<Entity> queens) {
@@ -95,12 +123,13 @@ public abstract class MyrmexHiveMixin implements IHive {
 
     /**
      * Without this mod the saved members also contain dead myrmex, so they are ignored. Living ones add themselves when they get loaded.
-     * Hives that already have members get read again when a player changes them, the player's member list can be outdated.
+     * Hives that already have members get read again when a player changes them, the player's data about members and queen can be outdated.
      */
     @WrapMethod(method = "readVillageDataFromNBT", remap = false)
     private void iafmyrmexfix_keepLivingMembers(NBTTagCompound compound, Operation<Void> original) {
         List<UUID> members = new ArrayList<>(this.myrmexList);
         original.call(compound);
+        if (members.isEmpty()) this.iafmyrmexfix$needsQueen = compound.getBoolean(iafmyrmexfix$NEEDS_QUEEN);
         if (members.isEmpty() && compound.getBoolean(iafmyrmexfix$ONLY_LIVING_MEMBERS)) return;
         this.myrmexList.clear();
         this.myrmexList.addAll(members);
@@ -109,6 +138,7 @@ public abstract class MyrmexHiveMixin implements IHive {
     @Inject(method = "writeVillageDataToNBT", at = @At("RETURN"), remap = false)
     private void iafmyrmexfix_markLivingMembers(NBTTagCompound compound, CallbackInfo ci) {
         compound.setBoolean(iafmyrmexfix$ONLY_LIVING_MEMBERS, true);
+        compound.setBoolean(iafmyrmexfix$NEEDS_QUEEN, this.iafmyrmexfix$needsQueen);
     }
 
     @ModifyExpressionValue(method = "repopulate", at = @At(value = "CONSTANT", args = "intValue=9"), remap = false)

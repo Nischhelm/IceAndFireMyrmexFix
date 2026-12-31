@@ -132,7 +132,7 @@ public abstract class AIMyrmex<T extends EntityMyrmexBase> extends EntityAIBase 
     }
 
     /** The floor of a hive isn't always resin, so the positions of its rooms and tunnels count as well */
-    protected static boolean isInHive(EntityMyrmexBase myrmex) {
+    public static boolean isInHive(EntityMyrmexBase myrmex) {
         if (myrmex.canSeeSky()) return false;
         if (myrmex.isOnResin()) return true;
         IHive hive = IHiveMember.getHive(myrmex);

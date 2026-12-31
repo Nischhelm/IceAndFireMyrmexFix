@@ -27,6 +27,11 @@ public interface IHive {
 
     void iafmyrmexfix$removeMember(Entity myrmex);
 
+    /** Can be called by every member, hives only tick once per game tick */
+    void iafmyrmexfix$tick(World world);
+
+    void iafmyrmexfix$onQueenDeath();
+
     List<BlockPos> iafmyrmexfix$getFoodRooms();
 
     List<BlockPos> iafmyrmexfix$getNurseries();
