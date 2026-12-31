@@ -2,8 +2,10 @@ package iafmyrmexfix.ai;
 
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexBase;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexWorker;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.ai.RandomPositionGenerator;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -45,11 +47,16 @@ public class AIForage extends AIMyrmex<EntityMyrmexWorker> {
         BlockPos center = this.myrmex.getPosition();
         List<BlockPos> plants = new ArrayList<>();
         for (BlockPos pos : BlockPos.getAllInBox(center.add(-RADIUS, -1, -RADIUS), center.add(RADIUS, 1, RADIUS)))
-            if (EntityMyrmexBase.isEdibleBlock(this.myrmex.world.getBlockState(pos)) && !this.unreachable.contains(pos)) plants.add(pos);
+            if (canHarvest(this.myrmex.world.getBlockState(pos)) && !this.unreachable.contains(pos)) plants.add(pos);
         plants.sort(Comparator.comparingDouble(this::getEyeDistanceSq));
         for (BlockPos pos : plants)
             if (!GriefEvent.isCanceled(this.myrmex, pos)) return pos;
         return null;
+    }
+
+    private static boolean canHarvest(IBlockState state) {
+        boolean isGourd = state.getMaterial() == Material.GOURD && state.getBlock() != Blocks.LIT_PUMPKIN;
+        return isGourd || EntityMyrmexBase.isEdibleBlock(state);
     }
 
     private double getEyeDistanceSq(BlockPos pos) {
@@ -86,7 +93,7 @@ public class AIForage extends AIMyrmex<EntityMyrmexWorker> {
 
     private void harvest() {
         IBlockState state = this.myrmex.world.getBlockState(this.plant);
-        if (EntityMyrmexBase.isEdibleBlock(state)) {
+        if (canHarvest(state)) {
             // The variant filling a NonNullList ignores blocks that only override this one
             List<ItemStack> drops = state.getBlock().getDrops(this.myrmex.world, this.plant, state, 0);
             this.myrmex.world.destroyBlock(this.plant, false);
