@@ -3,6 +3,7 @@ package iafmyrmexfix.mixin;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexEgg;
 import com.github.alexthe666.iceandfire.entity.EntityMyrmexWorker;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -27,6 +28,15 @@ public abstract class   EntityMyrmexWorkerMixin {
     private void iafmyrmexfix_setHiveOfEgg(CallbackInfo ci, @Local EntityMyrmexEgg egg) {
         IHive hive = IHiveMember.getHive((Entity) (Object) this);
         if (MyrmexConfig.queenEggsBelongToHive && hive != null) egg.hiveUUID = hive.iafmyrmexfix$getUUID();
+    }
+
+    /** Clients also deal suffocation damage when a worker gets moved through the edge of a block, but only the server knows if it's still carrying something */
+    @WrapWithCondition(
+            method = "attackEntityFrom",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;dismountRidingEntity()V")
+    )
+    private boolean iafmyrmexfix_keepCarryingOnClient(Entity passenger) {
+        return !passenger.world.isRemote;
     }
 
     @WrapMethod(method = "onPickupItem", remap = false)
