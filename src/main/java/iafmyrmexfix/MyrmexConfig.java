@@ -229,7 +229,7 @@ public class MyrmexConfig {
         @Config.Name("Replace Dead Queens")
         public boolean replaceDeadQueens = true;
 
-        @Config.Comment("Chance for workers coming out of the hive to carry a resin block of the entrance further outside. 0 to never do it")
+        @Config.Comment("Chance for workers coming out of the hive to extend the resin of the entrance or to carry away sand and dirt lying on it. 0 to never do it")
         @Config.Name("Entrance Building Chance")
         @Config.RangeDouble(min = 0, max = 1)
         public double entranceBuildingChance = 0.2;
