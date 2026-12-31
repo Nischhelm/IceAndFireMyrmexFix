@@ -9,10 +9,10 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.Random;
 
-/** Carries babies room by room to the nearest nursery */
+/** Carries babies room by room to the nearest nursery, or to the queen's room if they are queens */
 public class AIStoreBabies extends AIMyrmex<EntityMyrmexWorker> {
     private Path path;
-    private BlockPos nursery;
+    private BlockPos target;
 
     public AIStoreBabies(EntityMyrmexWorker myrmex) {
         super(myrmex);
@@ -25,12 +25,12 @@ public class AIStoreBabies extends AIMyrmex<EntityMyrmexWorker> {
 
         RoomTree tree = hive.iafmyrmexfix$getRoomTree();
         RoomTree.Room room = this.getCurrentRoom(hive);
-        RoomTree.Room nurseryRoom = tree.getNearestRoom(room, hive.iafmyrmexfix$getNurseries());
-        if (nurseryRoom == null) return false;
+        RoomTree.Room targetRoom = tree.getNearestRoom(room, AIPickupBabies.getRooms(this.myrmex.getHeldEntity(), hive));
+        if (targetRoom == null) return false;
 
-        this.nursery = nurseryRoom.getPos();
+        this.target = targetRoom.getPos();
         Random rand = this.myrmex.getRNG();
-        this.path = this.getPathThroughHive(this.nursery.add(rand.nextInt(7) - 3, 0, rand.nextInt(7) - 3), nurseryRoom);
+        this.path = this.getPathThroughHive(this.target.add(rand.nextInt(7) - 3, 0, rand.nextInt(7) - 3), targetRoom);
         return this.path != null;
     }
 
@@ -46,7 +46,7 @@ public class AIStoreBabies extends AIMyrmex<EntityMyrmexWorker> {
 
     @Override
     public void resetTask() {
-        if (!this.myrmex.holdingBaby() || !AIPickupBabies.isInNursery(this.myrmex, this.nursery)) return;
+        if (!this.myrmex.holdingBaby() || !AIPickupBabies.isInRoom(this.myrmex, this.target)) return;
         for (Entity baby : this.myrmex.getPassengers()) {
             baby.dismountRidingEntity();
             baby.copyLocationAndAnglesFrom(this.myrmex);

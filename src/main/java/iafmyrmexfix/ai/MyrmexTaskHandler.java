@@ -46,6 +46,8 @@ public class MyrmexTaskHandler {
             EntityMyrmexRoyal royal = (EntityMyrmexRoyal) myrmex;
             replace(royal, royal.tasks, MyrmexAIMoveToMate.class, AIMoveToMate::new);
             replace(royal, royal.targetTasks, MyrmexAIFindMate.class, AIFindMate::new);
+        } else if (myrmex instanceof EntityMyrmexQueen) {
+            myrmex.tasks.addTask(2, new AIKillRivals((EntityMyrmexQueen) myrmex));
         }
     }
 
